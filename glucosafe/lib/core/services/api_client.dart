@@ -109,6 +109,54 @@ class ApiClient {
     }
   }
 
+  Future<ApiResponse<T>> patch<T>(
+    String path,
+    Map<String, dynamic> body, {
+    T Function(dynamic)? fromJson,
+    String? token,
+  }) async {
+    try {
+      final url = Uri.parse('${ApiConfig.baseUrl}$path');
+      final headers = token != null
+          ? ApiConfig.headersWithAuth(token)
+          : ApiConfig.headers;
+
+      final response = await http
+          .patch(
+            url,
+            headers: headers,
+            body: jsonEncode(body),
+          )
+          .timeout(ApiConfig.timeout);
+
+      final jsonResponse = jsonDecode(response.body) as Map<String, dynamic>;
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        return ApiResponse<T>.fromJson(jsonResponse, fromJson);
+      } else {
+        return ApiResponse<T>(
+          success: false,
+          message: jsonResponse['message'] as String? ?? 'Terjadi kesalahan',
+        );
+      }
+    } on SocketException {
+      return ApiResponse<T>(
+        success: false,
+        message: 'Tidak dapat terhubung ke server. Periksa koneksi internet Anda.',
+      );
+    } on http.ClientException {
+      return ApiResponse<T>(
+        success: false,
+        message: 'Gagal menghubungi server.',
+      );
+    } catch (e) {
+      return ApiResponse<T>(
+        success: false,
+        message: 'Terjadi kesalahan: ${e.toString()}',
+      );
+    }
+  }
+
   Future<ApiResponse<T>> put<T>(
     String path,
     Map<String, dynamic> body, {
