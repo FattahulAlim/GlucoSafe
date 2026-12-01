@@ -3,6 +3,8 @@ class ApiConfig {
       'https://backend-glucosafe-production.up.railway.app';
 
   static const String authPath = '/api/auth';
+  static const String forgotPasswordPath = '$authPath/forgot-password';
+  static const String resetPasswordPath = '$authPath/reset-password';
   static const String usersPath = '/api/users';
   static const String screeningsPath = '/api/screenings';
 

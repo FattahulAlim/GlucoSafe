@@ -5,6 +5,7 @@ import '../../../../core/services/auth_service.dart';
 import '../../../../core/models/auth_models.dart';
 import '../../../home/presentation/pages/home_page.dart';
 import './register_page.dart';
+import './forgot_password_page.dart';
 import '../../../screening/domain/screening_state.dart';
 import '../../../screening/presentation/pages/screening_step1_page.dart';
 
@@ -219,13 +220,10 @@ class _LoginPageState extends State<LoginPage> {
                       Expanded(child: _label('Kata Sandi')), // #fix-overflow
                       GestureDetector(
                         onTap: () {
-                          ScaffoldMessenger.of(context)
-                            ..hideCurrentSnackBar()
-                            ..showSnackBar(
-                              const SnackBar(
-                                content: Text(
-                                  'Halaman lupa kata sandi belum dibuat',
-                                ),
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const ForgotPasswordPage(),
                               ),
                             );
                         },

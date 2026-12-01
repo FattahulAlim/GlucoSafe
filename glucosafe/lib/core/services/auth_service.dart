@@ -35,6 +35,28 @@ class AuthService {
     );
   }
 
+  Future<ApiResponse<dynamic>> forgotPassword(String email) async {
+    return await _apiClient.post(
+      ApiConfig.forgotPasswordPath,
+      {'email': email},
+    );
+  }
+
+  Future<ApiResponse<dynamic>> resetPassword({
+    required int userId,
+    required String token,
+    required String newPassword,
+  }) async {
+    return await _apiClient.post(
+      ApiConfig.resetPasswordPath,
+      {
+        'id': userId,
+        'token': token,
+        'newPassword': newPassword,
+      },
+    );
+  }
+
   Future<void> logout() async {
     await _storage.clearAll();
   }
