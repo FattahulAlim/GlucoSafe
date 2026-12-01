@@ -7,6 +7,7 @@ const {
   login,
   forgotPassword,
   resetPassword,
+  resetPasswordRedirect,
 } = require('../controllers/authController');
 const { createRateLimiter, loginLimiter } = require('../middleware/rateLimiter');
 
@@ -20,5 +21,6 @@ router.post('/register', register);
 router.post('/login', loginLimiter, login);
 router.post('/forgot-password', forgotPasswordLimiter, forgotPassword);
 router.post('/reset-password', resetPassword);
+router.get('/reset-password-redirect', resetPasswordRedirect);
 
 module.exports = router;

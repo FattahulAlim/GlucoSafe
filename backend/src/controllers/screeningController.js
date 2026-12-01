@@ -224,7 +224,9 @@ async function getScreeningHistory(req, res) {
          risk_label,
          risk_percent AS risk_percentage,
          risk_label AS risk_level,
-         bmi
+         bmi,
+         height_cm,
+         weight_kg
        FROM screening_results
        WHERE user_id = ?
        ORDER BY created_at DESC, id DESC

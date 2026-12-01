@@ -198,9 +198,12 @@ class _LoginPageState extends State<LoginPage> {
                     keyboardType: TextInputType.emailAddress,
                     style: const TextStyle(fontSize: 14, color: AppColors.ink),
                     onChanged: (value) {
+                      final trimmed = value.trim();
                       setState(() {
-                        if (value.isNotEmpty && !value.endsWith('@gmail.com')) {
-                          _emailErrorText = 'Email harus berakhiran @gmail.com';
+                        if (trimmed.isNotEmpty &&
+                            !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
+                                .hasMatch(trimmed)) {
+                          _emailErrorText = 'Format email tidak valid';
                         } else {
                           _emailErrorText = null;
                         }
@@ -224,8 +227,8 @@ class _LoginPageState extends State<LoginPage> {
                             context,
                             MaterialPageRoute(
                               builder: (_) => const ForgotPasswordPage(),
-                              ),
-                            );
+                            ),
+                          );
                         },
                         child: const Text(
                           'Lupa kata sandi?',

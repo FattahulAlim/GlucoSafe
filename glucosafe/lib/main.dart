@@ -3,26 +3,51 @@ import 'dart:async';
 import 'package:app_links/app_links.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
-<<<<<<< HEAD
 
+import 'core/services/auth_service.dart';
 import 'core/services/notification_service.dart';
 import 'features/auth/presentation/pages/reset_password_page.dart';
 import 'features/auth/presentation/pages/welcome_page.dart';
+import 'features/home/presentation/pages/home_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
   final appLinks = AppLinks();
-  final initialUri = await appLinks.getInitialLink();
-  await Firebase.initializeApp();
-  await NotificationService().initialize();
-  runApp(GlucoSafeApp(appLinks: appLinks, initialUri: initialUri));
+  Uri? initialUri;
+  try {
+    initialUri = await appLinks.getInitialLink();
+  } catch (e) {
+    debugPrint('Deep link init error: $e');
+  }
+
+  var isLoggedIn = false;
+  try {
+    isLoggedIn = await AuthService().isLoggedIn();
+  } catch (e) {
+    debugPrint('Session check error: $e');
+  }
+
+  runApp(
+    GlucoSafeApp(
+      appLinks: appLinks,
+      initialUri: initialUri,
+      isLoggedIn: isLoggedIn,
+    ),
+  );
 }
 
 class GlucoSafeApp extends StatefulWidget {
-  const GlucoSafeApp({super.key, this.appLinks, this.initialUri});
+  const GlucoSafeApp({
+    super.key,
+    this.appLinks,
+    this.initialUri,
+    this.isLoggedIn = false,
+  });
 
   final AppLinks? appLinks;
   final Uri? initialUri;
+  final bool isLoggedIn;
 
   @override
   State<GlucoSafeApp> createState() => _GlucoSafeAppState();
@@ -41,6 +66,7 @@ class _GlucoSafeAppState extends State<GlucoSafeApp> {
         _openResetLink,
         onError: (Object error) => debugPrint('Deep link error: $error'),
       );
+      unawaited(_initFirebaseAndNotifications());
     }
 
     final initialUri = widget.initialUri;
@@ -48,6 +74,15 @@ class _GlucoSafeAppState extends State<GlucoSafeApp> {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _openResetLink(initialUri);
       });
+    }
+  }
+
+  Future<void> _initFirebaseAndNotifications() async {
+    try {
+      await Firebase.initializeApp();
+      await NotificationService().initialize(navigatorKey: _navigatorKey);
+    } catch (e) {
+      debugPrint('Firebase/Notification init error: $e');
     }
   }
 
@@ -69,44 +104,6 @@ class _GlucoSafeAppState extends State<GlucoSafeApp> {
       ),
     );
   }
-=======
-import 'core/services/auth_service.dart';
-import 'features/auth/presentation/pages/login_page.dart';
-import 'features/home/presentation/pages/home_page.dart';
-
-void main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  runApp(const GlucoSafeApp());
-}
-
-class GlucoSafeApp extends StatefulWidget {
-  const GlucoSafeApp({super.key});
->>>>>>> e7c2ecd (autolog)
-
-  @override
-  State<GlucoSafeApp> createState() => _GlucoSafeAppState();
-}
-
-class _GlucoSafeAppState extends State<GlucoSafeApp> {
-  bool _isLoggedIn = false;
-  bool _checkingAuth = true;
-
-  @override
-  void initState() {
-    super.initState();
-    _checkAuthStatus();
-  }
-
-  Future<void> _checkAuthStatus() async {
-    final authService = AuthService();
-    final isLoggedIn = await authService.isLoggedIn();
-    if (mounted) {
-      setState(() {
-        _isLoggedIn = isLoggedIn;
-        _checkingAuth = false;
-      });
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -118,13 +115,7 @@ class _GlucoSafeAppState extends State<GlucoSafeApp> {
         useMaterial3: true,
         fontFamily: 'Roboto',
       ),
-      home: _checkingAuth
-          ? const Scaffold(
-              body: Center(child: CircularProgressIndicator()),
-            )
-          : _isLoggedIn
-              ? const HomePage()
-              : const LoginPage(),
+      home: widget.isLoggedIn ? const HomePage() : const WelcomePage(),
       debugShowCheckedModeBanner: false,
     );
   }

@@ -4,6 +4,7 @@ import '../../../../core/models/api_response.dart';
 import '../../../../core/services/screening_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/headbar.dart';
+import '../../../home/presentation/pages/home_page.dart';
 import '../../domain/screening_answer_formatter.dart';
 import '../../domain/recommendation_item.dart';
 import '../../domain/screening_result.dart';
@@ -137,8 +138,10 @@ class _ScreeningDetailPageState extends State<ScreeningDetailPage> {
           width: double.infinity,
           height: 52,
           child: OutlinedButton.icon(
-            onPressed: () =>
-                Navigator.of(context).popUntil((route) => route.isFirst),
+            onPressed: () => Navigator.of(context).pushAndRemoveUntil(
+              MaterialPageRoute(builder: (_) => const HomePage()),
+              (route) => false,
+            ),
             style: OutlinedButton.styleFrom(
               foregroundColor: AppColors.brand,
               side: const BorderSide(color: AppColors.brand, width: 1.5),

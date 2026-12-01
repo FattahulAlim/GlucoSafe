@@ -72,9 +72,10 @@ class _ScreeningResultPageState extends State<ScreeningResultPage> {
       if (response.success) {
         resetScreeningForm();
         _showMessage(context, 'Hasil skrining berhasil disimpan ke riwayat.');
-        Navigator.pushReplacement(
+        Navigator.pushAndRemoveUntil(
           context,
           MaterialPageRoute(builder: (context) => const HistoryPage()),
+          (route) => false,
         );
       } else {
         _showMessage(
@@ -340,7 +341,7 @@ class _ResultSummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final risk = riskOf(percent);
+    final risk = riskFromLabel(riskLabel, fallbackPercent: percent);
 
     return Container(
       width: double.infinity,

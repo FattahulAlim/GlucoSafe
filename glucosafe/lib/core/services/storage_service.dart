@@ -1,9 +1,9 @@
+import 'dart:convert';
+
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/user.dart';
-
-import 'dart:convert';
 
 class StorageService {
   static final StorageService _instance = StorageService._internal();
@@ -19,7 +19,14 @@ class StorageService {
   }
 
   Future<String?> getToken() async {
-    return await _secureStorage.read(key: _tokenKey);
+    try {
+      return await _secureStorage.read(key: _tokenKey);
+    } catch (_) {
+      try {
+        await _secureStorage.deleteAll();
+      } catch (_) {}
+      return null;
+    }
   }
 
   Future<void> saveUser(User user) async {
@@ -35,13 +42,45 @@ class StorageService {
   }
 
   Future<void> clearAll() async {
-    await _secureStorage.delete(key: _tokenKey);
+    try {
+      await _secureStorage.delete(key: _tokenKey);
+    } catch (_) {}
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_userKey);
   }
 
+  /// Memeriksa klaim `exp` pada JWT secara offline.
+  /// Mengembalikan `false` jika string bukan JWT atau tidak memiliki klaim `exp`.
+  static bool isTokenExpired(String token, {DateTime? now}) {
+    try {
+      final parts = token.split('.');
+      if (parts.length != 3) return false;
+
+      final payloadBytes = base64Url.decode(base64Url.normalize(parts[1]));
+      final payload = jsonDecode(utf8.decode(payloadBytes));
+      if (payload is! Map<String, dynamic>) return false;
+
+      final exp = payload['exp'];
+      if (exp is! num) return false;
+
+      final expiry = DateTime.fromMillisecondsSinceEpoch(
+        exp.toInt() * 1000,
+        isUtc: true,
+      );
+      final current = (now ?? DateTime.now()).toUtc();
+      return !current.isBefore(expiry);
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<bool> isLoggedIn() async {
     final token = await getToken();
-    return token != null && token.isNotEmpty;
+    if (token == null || token.isEmpty) return false;
+    if (isTokenExpired(token)) {
+      await clearAll();
+      return false;
+    }
+    return true;
   }
 }

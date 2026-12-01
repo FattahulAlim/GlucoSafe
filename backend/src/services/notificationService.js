@@ -43,7 +43,7 @@ async function sendWeeklyReminders() {
         priority: 'high',
         notification: {
           channelId: 'glucosafe_reminders',
-          icon: '@mipmap/launcher_icon',
+          icon: 'ic_stat_glucosafe',
         },
       },
     }));

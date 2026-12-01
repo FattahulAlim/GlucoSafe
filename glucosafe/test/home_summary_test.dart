@@ -99,4 +99,18 @@ void main() {
     expect(result.heightCm, 165.0);
     expect(result.weightKg, isNull);
   });
+
+  test('riskOf mengikuti threshold model ML (20% dan 45%)', () {
+    expect(riskOf(19.9), Risk.rendah);
+    expect(riskOf(20.0), Risk.sedang);
+    expect(riskOf(44.9), Risk.sedang);
+    expect(riskOf(45.0), Risk.tinggi);
+  });
+
+  test('riskFromLabel memprioritaskan label backend dengan fallback', () {
+    expect(riskFromLabel('Rendah', fallbackPercent: 50), Risk.rendah);
+    expect(riskFromLabel('Sedang', fallbackPercent: 10), Risk.sedang);
+    expect(riskFromLabel('Tinggi', fallbackPercent: 15), Risk.tinggi);
+    expect(riskFromLabel(null, fallbackPercent: 25), Risk.sedang);
+  });
 }

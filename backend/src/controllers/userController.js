@@ -171,4 +171,14 @@ async function saveFcmToken(req, res) {
   }
 }
 
-module.exports = { getMe, updateProfile, changePassword, uploadPhoto, deletePhoto, saveFcmToken };
+async function deleteFcmToken(req, res) {
+  try {
+    await db.execute('UPDATE users SET fcm_token = NULL WHERE id = ?', [req.user.id]);
+    return res.json({ success: true, message: 'FCM token berhasil dihapus.' });
+  } catch (error) {
+    console.error('Delete FCM token error:', error.message);
+    return res.status(500).json({ success: false, message: 'Gagal menghapus FCM token.' });
+  }
+}
+
+module.exports = { getMe, updateProfile, changePassword, uploadPhoto, deletePhoto, saveFcmToken, deleteFcmToken };

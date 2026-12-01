@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -27,32 +28,9 @@ class ApiClient {
           .post(url, headers: headers, body: jsonEncode(body))
           .timeout(ApiConfig.timeout);
 
-      final jsonResponse = jsonDecode(response.body) as Map<String, dynamic>;
-
-      if (response.statusCode == 200 || response.statusCode == 201) {
-        return ApiResponse<T>.fromJson(jsonResponse, fromJson);
-      } else {
-        return ApiResponse<T>(
-          success: false,
-          message: jsonResponse['message'] as String? ?? 'Terjadi kesalahan',
-        );
-      }
-    } on SocketException {
-      return ApiResponse<T>(
-        success: false,
-        message:
-            'Tidak dapat terhubung ke server. Periksa koneksi internet Anda.',
-      );
-    } on http.ClientException {
-      return ApiResponse<T>(
-        success: false,
-        message: 'Gagal menghubungi server.',
-      );
+      return _parseResponse<T>(response, fromJson);
     } catch (e) {
-      return ApiResponse<T>(
-        success: false,
-        message: 'Terjadi kesalahan: ${e.toString()}',
-      );
+      return _handleError<T>(e);
     }
   }
 
@@ -80,32 +58,9 @@ class ApiClient {
           .get(url, headers: headers)
           .timeout(ApiConfig.timeout);
 
-      final jsonResponse = jsonDecode(response.body) as Map<String, dynamic>;
-
-      if (response.statusCode == 200) {
-        return ApiResponse<T>.fromJson(jsonResponse, fromJson);
-      } else {
-        return ApiResponse<T>(
-          success: false,
-          message: jsonResponse['message'] as String? ?? 'Terjadi kesalahan',
-        );
-      }
-    } on SocketException {
-      return ApiResponse<T>(
-        success: false,
-        message:
-            'Tidak dapat terhubung ke server. Periksa koneksi internet Anda.',
-      );
-    } on http.ClientException {
-      return ApiResponse<T>(
-        success: false,
-        message: 'Gagal menghubungi server.',
-      );
+      return _parseResponse<T>(response, fromJson, okStatuses: const [200]);
     } catch (e) {
-      return ApiResponse<T>(
-        success: false,
-        message: 'Terjadi kesalahan: ${e.toString()}',
-      );
+      return _handleError<T>(e);
     }
   }
 
@@ -122,38 +77,12 @@ class ApiClient {
           : ApiConfig.headers;
 
       final response = await http
-          .patch(
-            url,
-            headers: headers,
-            body: jsonEncode(body),
-          )
+          .patch(url, headers: headers, body: jsonEncode(body))
           .timeout(ApiConfig.timeout);
 
-      final jsonResponse = jsonDecode(response.body) as Map<String, dynamic>;
-
-      if (response.statusCode == 200 || response.statusCode == 201) {
-        return ApiResponse<T>.fromJson(jsonResponse, fromJson);
-      } else {
-        return ApiResponse<T>(
-          success: false,
-          message: jsonResponse['message'] as String? ?? 'Terjadi kesalahan',
-        );
-      }
-    } on SocketException {
-      return ApiResponse<T>(
-        success: false,
-        message: 'Tidak dapat terhubung ke server. Periksa koneksi internet Anda.',
-      );
-    } on http.ClientException {
-      return ApiResponse<T>(
-        success: false,
-        message: 'Gagal menghubungi server.',
-      );
+      return _parseResponse<T>(response, fromJson);
     } catch (e) {
-      return ApiResponse<T>(
-        success: false,
-        message: 'Terjadi kesalahan: ${e.toString()}',
-      );
+      return _handleError<T>(e);
     }
   }
 
@@ -173,32 +102,9 @@ class ApiClient {
           .put(url, headers: headers, body: jsonEncode(body))
           .timeout(ApiConfig.timeout);
 
-      final jsonResponse = jsonDecode(response.body) as Map<String, dynamic>;
-
-      if (response.statusCode == 200 || response.statusCode == 201) {
-        return ApiResponse<T>.fromJson(jsonResponse, fromJson);
-      } else {
-        return ApiResponse<T>(
-          success: false,
-          message: jsonResponse['message'] as String? ?? 'Terjadi kesalahan',
-        );
-      }
-    } on SocketException {
-      return ApiResponse<T>(
-        success: false,
-        message:
-            'Tidak dapat terhubung ke server. Periksa koneksi internet Anda.',
-      );
-    } on http.ClientException {
-      return ApiResponse<T>(
-        success: false,
-        message: 'Gagal menghubungi server.',
-      );
+      return _parseResponse<T>(response, fromJson);
     } catch (e) {
-      return ApiResponse<T>(
-        success: false,
-        message: 'Terjadi kesalahan: ${e.toString()}',
-      );
+      return _handleError<T>(e);
     }
   }
 
@@ -216,21 +122,69 @@ class ApiClient {
       final response = await http
           .delete(url, headers: headers)
           .timeout(ApiConfig.timeout);
-      final jsonResponse = jsonDecode(response.body) as Map<String, dynamic>;
 
-      if (response.statusCode == 200) {
-        return ApiResponse<T>.fromJson(jsonResponse, fromJson);
-      } else {
-        return ApiResponse<T>(
-          success: false,
-          message: jsonResponse['message'] as String? ?? 'Terjadi kesalahan',
-        );
-      }
+      return _parseResponse<T>(response, fromJson, okStatuses: const [200]);
     } catch (e) {
+      return _handleError<T>(e);
+    }
+  }
+
+  ApiResponse<T> _parseResponse<T>(
+    http.Response response,
+    T Function(dynamic)? fromJson, {
+    List<int> okStatuses = const [200, 201],
+  }) {
+    Map<String, dynamic>? jsonResponse;
+    try {
+      final decoded = jsonDecode(response.body);
+      if (decoded is Map<String, dynamic>) {
+        jsonResponse = decoded;
+      }
+    } catch (_) {
+      jsonResponse = null;
+    }
+
+    if (jsonResponse == null) {
       return ApiResponse<T>(
         success: false,
-        message: 'Terjadi kesalahan: ${e.toString()}',
+        message:
+            'Server sedang mengalami gangguan (${response.statusCode}). Silakan coba lagi.',
       );
     }
+
+    if (okStatuses.contains(response.statusCode)) {
+      return ApiResponse<T>.fromJson(jsonResponse, fromJson);
+    }
+
+    return ApiResponse<T>(
+      success: false,
+      message: jsonResponse['message'] as String? ?? 'Terjadi kesalahan',
+    );
+  }
+
+  ApiResponse<T> _handleError<T>(Object error) {
+    if (error is TimeoutException) {
+      return ApiResponse<T>(
+        success: false,
+        message: 'Waktu koneksi habis. Periksa jaringan Anda dan coba lagi.',
+      );
+    }
+    if (error is SocketException) {
+      return ApiResponse<T>(
+        success: false,
+        message:
+            'Tidak dapat terhubung ke server. Periksa koneksi internet Anda.',
+      );
+    }
+    if (error is http.ClientException) {
+      return ApiResponse<T>(
+        success: false,
+        message: 'Gagal menghubungi server.',
+      );
+    }
+    return ApiResponse<T>(
+      success: false,
+      message: 'Terjadi kesalahan: ${error.toString()}',
+    );
   }
 }

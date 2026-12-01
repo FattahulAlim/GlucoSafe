@@ -1,12 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:glucosafe/core/models/api_response.dart';
+import 'package:glucosafe/core/models/user.dart';
+import 'package:glucosafe/features/profile/domain/user_profile.dart';
 import 'package:glucosafe/features/profile/presentation/pages/profile_page.dart';
+import 'package:glucosafe/features/screening/domain/screening_result.dart';
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
   testWidgets(
     'Menampilkan komponen dan informasi profil pengguna dengan lengkap',
     (WidgetTester tester) async {
-      await tester.pumpWidget(const MaterialApp(home: ProfilePage()));
+      await tester.pumpWidget(
+        const MaterialApp(home: ProfilePage(profile: UserProfile.defaultUser)),
+      );
 
       // Verifikasi header
       expect(find.text('Profil'), findsOneWidget);
@@ -32,7 +41,9 @@ void main() {
   testWidgets(
     'Mengarahkan ke halaman Edit Profil saat tombol Edit Profil ditekan',
     (WidgetTester tester) async {
-      await tester.pumpWidget(const MaterialApp(home: ProfilePage()));
+      await tester.pumpWidget(
+        const MaterialApp(home: ProfilePage(profile: UserProfile.defaultUser)),
+      );
 
       // Tekan tombol Edit Profil
       await tester.tap(find.text('Edit Profil'));
@@ -50,7 +61,9 @@ void main() {
   testWidgets(
     'Menampilkan pop up konfirmasi keluar di tengah dengan efek blur saat tombol Keluar dari Akun ditekan',
     (WidgetTester tester) async {
-      await tester.pumpWidget(const MaterialApp(home: ProfilePage()));
+      await tester.pumpWidget(
+        const MaterialApp(home: ProfilePage(profile: UserProfile.defaultUser)),
+      );
 
       // Tekan tombol Keluar dari Akun
       final logoutButton = find.text('Keluar dari Akun');
@@ -73,4 +86,71 @@ void main() {
       expect(find.text('Batal'), findsOneWidget);
     },
   );
+
+  testWidgets('Menampilkan 0 kali dan Belum ada jika belum ada riwayat', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ProfilePage(
+          loadUser: () async => const ApiResponse<User>(
+            success: true,
+            message: 'ok',
+            data: User(id: 1, name: 'Budi Santoso', email: 'budi@example.com'),
+          ),
+          loadHistory: () async => const ApiResponse<List<ScreeningResult>>(
+            success: true,
+            message: 'ok',
+            data: [],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Budi Santoso'), findsOneWidget);
+    expect(find.text('budi@example.com'), findsOneWidget);
+    expect(find.text('0 kali'), findsOneWidget);
+    expect(find.text('Belum ada'), findsOneWidget);
+    expect(find.text('Rahmawati'), findsNothing);
+  });
+
+  testWidgets('Menampilkan ringkasan pemeriksaan nyata dari riwayat', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ProfilePage(
+          loadUser: () async => const ApiResponse<User>(
+            success: true,
+            message: 'ok',
+            data: User(id: 2, name: 'Siti Aminah', email: 'siti@example.com'),
+          ),
+          loadHistory: () async => ApiResponse<List<ScreeningResult>>(
+            success: true,
+            message: 'ok',
+            data: [
+              ScreeningResult(
+                id: 1,
+                createdAt: DateTime(2026, 11, 2),
+                riskPercent: 15,
+                riskLabel: 'Rendah',
+              ),
+              ScreeningResult(
+                id: 2,
+                createdAt: DateTime(2026, 11, 18),
+                riskPercent: 52,
+                riskLabel: 'Tinggi',
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('2 kali'), findsOneWidget);
+    expect(find.text('18 Nov 2026'), findsOneWidget);
+    expect(find.text('Risiko Tinggi'), findsOneWidget);
+  });
 }

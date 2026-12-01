@@ -23,3 +23,8 @@ web-flask/model/artifacts_backup_*/
 **/google-services.json
 **/firebase-service-account.json
 
+# Android release signing secrets
+**/key.properties
+**/*.jks
+**/*.keystore
+
