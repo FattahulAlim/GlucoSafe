@@ -133,6 +133,52 @@ async function login(req, res) {
   }
 }
 
+async function sendResetPasswordEmail({ to, subject, text, html }) {
+  if (process.env.BREVO_API_KEY) {
+    const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: {
+        'api-key': process.env.BREVO_API_KEY,
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({
+        sender: { name: 'GlucoSafe', email: process.env.EMAIL_USER },
+        to: [{ email: to }],
+        subject,
+        textContent: text,
+        htmlContent: html,
+      }),
+      signal: AbortSignal.timeout(10000),
+    });
+
+    if (!response.ok) {
+      const errorBody = await response.text().catch(() => '');
+      throw new Error(`Brevo API error (${response.status}): ${errorBody}`);
+    }
+    return;
+  }
+
+  const transporter = nodemailer.createTransport({
+    service: 'gmail',
+    auth: {
+      user: process.env.EMAIL_USER,
+      pass: process.env.EMAIL_PASS,
+    },
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
+    socketTimeout: 15000,
+  });
+
+  await transporter.sendMail({
+    from: process.env.EMAIL_USER,
+    to,
+    subject,
+    text,
+    html,
+  });
+}
+
 async function forgotPassword(req, res) {
   try {
     const { email } = req.body || {};
@@ -147,8 +193,9 @@ async function forgotPassword(req, res) {
     if (!process.env.JWT_SECRET) {
       throw new Error('JWT_SECRET belum dikonfigurasi.');
     }
-    if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS || !process.env.APP_URL) {
-      throw new Error('EMAIL_USER, EMAIL_PASS, dan APP_URL harus dikonfigurasi.');
+    const hasEmailProvider = Boolean(process.env.BREVO_API_KEY || process.env.EMAIL_PASS);
+    if (!process.env.EMAIL_USER || !hasEmailProvider || !process.env.APP_URL) {
+      throw new Error('EMAIL_USER, BREVO_API_KEY/EMAIL_PASS, dan APP_URL harus dikonfigurasi.');
     }
     const resetUrlTemplate = new URL(process.env.APP_URL);
     const isCustomDeepLink =
@@ -176,16 +223,7 @@ async function forgotPassword(req, res) {
       resetUrl.searchParams.set('token', token);
       const htmlResetUrl = resetUrl.toString().replaceAll('&', '&amp;');
 
-      const transporter = nodemailer.createTransport({
-        service: 'gmail',
-        auth: {
-          user: process.env.EMAIL_USER,
-          pass: process.env.EMAIL_PASS,
-        },
-      });
-
-      await transporter.sendMail({
-        from: process.env.EMAIL_USER,
+      await sendResetPasswordEmail({
         to: user.email,
         subject: 'Reset kata sandi GlucoSafe',
         text: `Buka tautan berikut untuk mengatur ulang kata sandi Anda. Tautan berlaku selama 1 jam: ${resetUrl}`,

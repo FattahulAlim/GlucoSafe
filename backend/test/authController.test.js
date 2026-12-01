@@ -40,23 +40,28 @@ const originalExecute = db.execute;
 const originalJwtSecret = process.env.JWT_SECRET;
 const originalEmailUser = process.env.EMAIL_USER;
 const originalEmailPass = process.env.EMAIL_PASS;
+const originalBrevoApiKey = process.env.BREVO_API_KEY;
 const originalAppUrl = process.env.APP_URL;
 const originalCreateTransport = nodemailer.createTransport;
+const originalFetch = global.fetch;
 
 test.beforeEach(() => {
   process.env.JWT_SECRET = 'test_secret_for_auth_123';
   process.env.EMAIL_USER = 'glucosafe@example.com';
   process.env.EMAIL_PASS = 'test_email_password';
+  delete process.env.BREVO_API_KEY;
   process.env.APP_URL = 'glucosafe://reset-password';
 });
 
 test.afterEach(() => {
   db.execute = originalExecute;
   nodemailer.createTransport = originalCreateTransport;
+  global.fetch = originalFetch;
   for (const [key, value] of Object.entries({
     JWT_SECRET: originalJwtSecret,
     EMAIL_USER: originalEmailUser,
     EMAIL_PASS: originalEmailPass,
+    BREVO_API_KEY: originalBrevoApiKey,
     APP_URL: originalAppUrl,
   })) {
     if (value === undefined) delete process.env[key];
@@ -297,4 +302,29 @@ test('authController.resetPasswordRedirect: kembalikan HTML redirect ke glucosaf
   assert.equal(validRes.statusCode, 200);
   assert.equal(validRes.contentType, 'html');
   assert.match(validRes.body, /glucosafe:\/\/reset-password\?id=42&amp;token=tok_123/);
+});
+
+test('authController.forgotPassword: kirim email lewat Brevo HTTP API saat BREVO_API_KEY disetel', async () => {
+  process.env.BREVO_API_KEY = 'xkeysib-test-key';
+  delete process.env.EMAIL_PASS;
+  const oldPasswordHash = await bcrypt.hash('OldPassword123!', 10);
+  let calledUrl = null;
+  let calledOptions = null;
+
+  db.execute = async () => [[{ id: 9, email: 'budi@example.com', password: oldPasswordHash }]];
+  global.fetch = async (url, options) => {
+    calledUrl = url;
+    calledOptions = options;
+    return new Response(JSON.stringify({ messageId: '<123@brevo>' }), { status: 201 });
+  };
+
+  const res = createMockRes();
+  await forgotPassword({ body: { email: 'budi@example.com' } }, res);
+
+  assert.equal(res.statusCode, 200);
+  assert.equal(calledUrl, 'https://api.brevo.com/v3/smtp/email');
+  assert.equal(calledOptions.headers['api-key'], 'xkeysib-test-key');
+  const body = JSON.parse(calledOptions.body);
+  assert.equal(body.sender.email, 'glucosafe@example.com');
+  assert.equal(body.to[0].email, 'budi@example.com');
 });
