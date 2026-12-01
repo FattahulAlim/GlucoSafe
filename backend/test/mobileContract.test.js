@@ -31,6 +31,7 @@ const mobileCalls = [
   ['put', '/api/users/me'],
   ['put', '/api/users/me/photo'],
   ['delete', '/api/users/me/photo'],
+  ['post', '/api/users/fcm-token'],
   ['post', '/api/screenings/predict'],
   ['post', '/api/screenings'],
   ['get', '/api/screenings'],
