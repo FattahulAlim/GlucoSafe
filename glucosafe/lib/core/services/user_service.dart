@@ -75,7 +75,7 @@ class UserService {
       );
     }
 
-    return await _apiClient.post<dynamic>(
+    return await _apiClient.patch<dynamic>(
       '${ApiConfig.usersPath}/me/password',
       request.toJson(),
       token: token,
