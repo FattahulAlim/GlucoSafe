@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Future<void> useTallScreen(WidgetTester tester) async {
-  await tester.binding.setSurfaceSize(const Size(400, 1000));
+Future<void> useTallScreen(WidgetTester tester, {double width = 400}) async {
+  await tester.binding.setSurfaceSize(Size(width, 1000));
   addTearDown(() => tester.binding.setSurfaceSize(null));
 }
 
-Future<void> pumpPage(WidgetTester tester, Widget page) async {
-  await useTallScreen(tester);
+Future<void> pumpPage(WidgetTester tester, Widget page, {double width = 400}) async {
+  await useTallScreen(tester, width: width);
   await tester.pumpWidget(MaterialApp(home: page));
   await tester.pump();
 }
