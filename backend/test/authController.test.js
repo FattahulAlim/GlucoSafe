@@ -9,14 +9,24 @@ const {
   login,
   forgotPassword,
   resetPassword,
+  resetPasswordRedirect,
 } = require('../src/controllers/authController');
 
 function createMockRes() {
   return {
     statusCode: 200,
     body: null,
+    contentType: null,
     status(code) {
       this.statusCode = code;
+      return this;
+    },
+    type(mime) {
+      this.contentType = mime;
+      return this;
+    },
+    send(payload) {
+      this.body = payload;
       return this;
     },
     json(data) {
@@ -208,9 +218,9 @@ test('authController.forgotPassword: response tidak membocorkan keberadaan email
   assert.ok(decoded.exp - decoded.iat <= 60 * 60);
 });
 
-test('authController.resetPassword: tolak kata sandi di bawah 6 karakter', async () => {
+test('authController.resetPassword: tolak kata sandi di bawah 8 karakter', async () => {
   const req = {
-    body: { id: 42, token: 'token', newPassword: '12345' },
+    body: { id: 42, token: 'token', newPassword: '1234567' },
   };
   const res = createMockRes();
 
@@ -253,4 +263,38 @@ test('authController.resetPassword: simpan hash baru dan tolak pemakaian ulang t
   const reusedTokenRes = createMockRes();
   await resetPassword(req, reusedTokenRes);
   assert.equal(reusedTokenRes.statusCode, 400);
+});
+
+test('authController.forgotPassword: mendukung APP_URL bertipe https://', async () => {
+  process.env.APP_URL = 'https://backend-glucosafe-production.up.railway.app/api/auth/reset-password-redirect';
+  const oldPasswordHash = await bcrypt.hash('OldPassword123!', 10);
+  let sentMessage = null;
+  db.execute = async () => [[{ id: 7, email: 'budi@example.com', password: oldPasswordHash }]];
+  nodemailer.createTransport = () => ({
+    sendMail: async (message) => {
+      sentMessage = message;
+    },
+  });
+
+  const res = createMockRes();
+  await forgotPassword({ body: { email: 'budi@example.com' } }, res);
+
+  assert.equal(res.statusCode, 200);
+  assert.ok(sentMessage);
+  assert.match(
+    sentMessage.html,
+    /https:\/\/backend-glucosafe-production\.up\.railway\.app\/api\/auth\/reset-password-redirect\?id=7&amp;token=/
+  );
+});
+
+test('authController.resetPasswordRedirect: kembalikan HTML redirect ke glucosafe://reset-password', () => {
+  const invalidRes = createMockRes();
+  resetPasswordRedirect({ query: { id: 'abc', token: '' } }, invalidRes);
+  assert.equal(invalidRes.statusCode, 400);
+
+  const validRes = createMockRes();
+  resetPasswordRedirect({ query: { id: '42', token: 'tok_123' } }, validRes);
+  assert.equal(validRes.statusCode, 200);
+  assert.equal(validRes.contentType, 'html');
+  assert.match(validRes.body, /glucosafe:\/\/reset-password\?id=42&amp;token=tok_123/);
 });

@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const bcrypt = require('bcrypt');
 const db = require('../src/config/database');
-const { getMe, updateProfile, changePassword } = require('../src/controllers/userController');
+const { getMe, updateProfile, changePassword, deleteFcmToken } = require('../src/controllers/userController');
 
 function createMockRes() {
   return {
@@ -82,8 +82,8 @@ test('userController.updateProfile: 200 berhasil update profil', async () => {
     if (sql.includes('UPDATE users SET')) {
       return [{ affectedRows: 1 }];
     }
-    if (sql.includes('SELECT id, name, email, created_at FROM users')) {
-      return [[{ id: 1, name: 'Siti Baru', email: 'siti_baru@example.com', created_at: '2026-01-01' }]];
+    if (sql.includes('SELECT id, name, email')) {
+      return [[{ id: 1, name: 'Siti Baru', email: 'siti_baru@example.com', photo_url: null, created_at: '2026-01-01' }]];
     }
     return [[]];
   };
@@ -172,4 +172,24 @@ test('userController.changePassword: 200 berhasil perbarui password', async () =
   assert.ok(updatedHash);
   const isValid = await bcrypt.compare('BrandNewPassword123!', updatedHash);
   assert.equal(isValid, true);
+});
+
+test('userController.deleteFcmToken: 200 berhasil menghapus fcm_token', async () => {
+  let clearedUserId = null;
+  db.execute = async (sql, params) => {
+    if (sql.includes('UPDATE users SET fcm_token = NULL')) {
+      clearedUserId = params[0];
+      return [{ affectedRows: 1 }];
+    }
+    return [[]];
+  };
+
+  const req = { user: { id: 12 } };
+  const res = createMockRes();
+
+  await deleteFcmToken(req, res);
+
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.success, true);
+  assert.equal(clearedUserId, 12);
 });

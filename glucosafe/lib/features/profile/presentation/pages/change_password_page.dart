@@ -56,9 +56,9 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
       _newPasswordError = null;
       _confirmNewPasswordError = null;
 
-      final currentPass = _currentPasswordController.text.trim();
-      final newPass = _newPasswordController.text.trim();
-      final confirmPass = _confirmNewPasswordController.text.trim();
+      final currentPass = _currentPasswordController.text;
+      final newPass = _newPasswordController.text;
+      final confirmPass = _confirmNewPasswordController.text;
 
       if (currentPass.isEmpty) {
         _currentPasswordError = 'Kata sandi lama wajib diisi';
@@ -91,9 +91,9 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
     setState(() => _isSaving = true);
 
     final request = ChangePasswordRequest(
-      currentPassword: _currentPasswordController.text.trim(),
-      newPassword: _newPasswordController.text.trim(),
-      confirmNewPassword: _confirmNewPasswordController.text.trim(),
+      currentPassword: _currentPasswordController.text,
+      newPassword: _newPasswordController.text,
+      confirmNewPassword: _confirmNewPasswordController.text,
     );
 
     try {
@@ -277,17 +277,6 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                         errorStyle: const TextStyle(fontSize: 12),
                       ),
                     ),
-                    if (_currentPasswordError != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 4),
-                        child: Text(
-                          _currentPasswordError!,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: Colors.red,
-                          ),
-                        ),
-                      ),
                   ],
                 ),
               ),
@@ -372,17 +361,6 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                         errorStyle: const TextStyle(fontSize: 12),
                       ),
                     ),
-                    if (_newPasswordError != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 4),
-                        child: Text(
-                          _newPasswordError!,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: Colors.red,
-                          ),
-                        ),
-                      ),
                   ],
                 ),
               ),
@@ -468,17 +446,6 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                         errorStyle: const TextStyle(fontSize: 12),
                       ),
                     ),
-                    if (_confirmNewPasswordError != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 4),
-                        child: Text(
-                          _confirmNewPasswordError!,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: Colors.red,
-                          ),
-                        ),
-                      ),
                   ],
                 ),
               ),

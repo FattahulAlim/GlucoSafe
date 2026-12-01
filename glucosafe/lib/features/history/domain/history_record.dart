@@ -5,6 +5,7 @@ import '../../../core/theme/app_colors.dart';
 /// Model data riwayat pemeriksaan berkala.
 class HistoryRecord {
   final int id;
+  final double percentValue;
   final String percentage;
   final String status;
   final String date;
@@ -16,6 +17,7 @@ class HistoryRecord {
 
   const HistoryRecord({
     required this.id,
+    this.percentValue = 0,
     required this.percentage,
     required this.status,
     required this.date,
@@ -90,6 +92,7 @@ class HistoryRecord {
 
     return HistoryRecord(
       id: id.toInt(),
+      percentValue: percentageValue,
       percentage: '$formattedPercentage%',
       status: status,
       date: _formatIndonesianDate(parsedDate),

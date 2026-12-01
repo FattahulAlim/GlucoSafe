@@ -79,7 +79,7 @@ async function login(req, res) {
     }
 
     const [users] = await db.execute(
-      'SELECT id, name, email, password FROM users WHERE email = ? LIMIT 1',
+      'SELECT id, name, email, password, photo_url FROM users WHERE email = ? LIMIT 1',
       [email.trim().toLowerCase()]
     );
 
@@ -119,6 +119,7 @@ async function login(req, res) {
           id: user.id,
           name: user.name,
           email: user.email,
+          photo_url: user.photo_url ?? null,
         },
       },
     });
@@ -150,11 +151,12 @@ async function forgotPassword(req, res) {
       throw new Error('EMAIL_USER, EMAIL_PASS, dan APP_URL harus dikonfigurasi.');
     }
     const resetUrlTemplate = new URL(process.env.APP_URL);
-    if (
-      resetUrlTemplate.protocol !== 'glucosafe:' ||
-      resetUrlTemplate.host !== 'reset-password'
-    ) {
-      throw new Error('APP_URL harus berupa glucosafe://reset-password.');
+    const isCustomDeepLink =
+      resetUrlTemplate.protocol === 'glucosafe:' &&
+      resetUrlTemplate.host === 'reset-password';
+    const isHttpsUrl = resetUrlTemplate.protocol === 'https:';
+    if (!isCustomDeepLink && !isHttpsUrl) {
+      throw new Error('APP_URL harus berupa glucosafe://reset-password atau URL https://.');
     }
 
     const [users] = await db.execute(
@@ -216,11 +218,11 @@ async function resetPassword(req, res) {
       typeof token !== 'string' ||
       !token ||
       typeof newPassword !== 'string' ||
-      newPassword.length < 6
+      newPassword.length < 8
     ) {
       return res.status(400).json({
         success: false,
-        message: 'ID, token, dan kata sandi baru minimal 6 karakter wajib diisi.',
+        message: 'ID, token, dan kata sandi baru minimal 8 karakter wajib diisi.',
       });
     }
 
@@ -286,4 +288,52 @@ async function resetPassword(req, res) {
   }
 }
 
-module.exports = { register, login, forgotPassword, resetPassword };
+function escapeHtml(value) {
+  return String(value)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
+function resetPasswordRedirect(req, res) {
+  const userId = Number(req.query?.id);
+  const token = req.query?.token;
+
+  if (
+    !Number.isSafeInteger(userId) ||
+    userId <= 0 ||
+    typeof token !== 'string' ||
+    !token.trim()
+  ) {
+    return res
+      .status(400)
+      .type('html')
+      .send(
+        '<!doctype html><html><body style="font-family:sans-serif;padding:24px;"><h2>Tautan tidak valid</h2><p>Parameter id atau token reset kata sandi tidak valid.</p></body></html>'
+      );
+  }
+
+  const deepLink = new URL('glucosafe://reset-password');
+  deepLink.searchParams.set('id', String(userId));
+  deepLink.searchParams.set('token', token.trim());
+  const deepLinkStr = deepLink.toString();
+  const safeHtmlUrl = escapeHtml(deepLinkStr);
+  const safeJsUrl = JSON.stringify(deepLinkStr);
+
+  return res
+    .status(200)
+    .type('html')
+    .send(
+      `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=${safeHtmlUrl}"><title>Reset Kata Sandi GlucoSafe</title></head><body style="font-family:sans-serif;padding:24px;text-align:center;"><h2>Membuka aplikasi GlucoSafe...</h2><p>Jika aplikasi tidak terbuka otomatis, ketuk tombol di bawah ini:</p><p><a href="${safeHtmlUrl}" style="display:inline-block;padding:12px 20px;background:#0d9488;color:#fff;text-decoration:none;border-radius:8px;">Buka GlucoSafe</a></p><script>window.location.href = ${safeJsUrl};</script></body></html>`
+    );
+}
+
+module.exports = {
+  register,
+  login,
+  forgotPassword,
+  resetPassword,
+  resetPasswordRedirect,
+};

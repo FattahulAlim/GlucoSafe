@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
+import '../../features/home/presentation/pages/home_page.dart';
 import '../config/api_config.dart';
 import 'api_client.dart';
 import 'storage_service.dart';
@@ -11,8 +14,12 @@ import 'storage_service.dart';
 /// in background or terminated state.
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
-  await Firebase.initializeApp();
-  debugPrint('[FCM] Background message received: ${message.messageId}');
+  try {
+    await Firebase.initializeApp();
+    debugPrint('[FCM] Background message received: ${message.messageId}');
+  } catch (e) {
+    debugPrint('[FCM] Background init error: $e');
+  }
 }
 
 class NotificationService {
@@ -24,14 +31,19 @@ class NotificationService {
   static const String _channelName = 'Pengingat Skrining';
   static const String _channelDescription =
       'Notifikasi pengingat skrining risiko diabetes mingguan';
+  static const String _smallIcon = '@drawable/ic_stat_glucosafe';
 
   final FirebaseMessaging _fcm = FirebaseMessaging.instance;
   final FlutterLocalNotificationsPlugin _localNotifications =
       FlutterLocalNotificationsPlugin();
 
   bool _initialized = false;
+  GlobalKey<NavigatorState>? _navigatorKey;
 
-  Future<void> initialize() async {
+  Future<void> initialize({GlobalKey<NavigatorState>? navigatorKey}) async {
+    if (navigatorKey != null) {
+      _navigatorKey = navigatorKey;
+    }
     if (_initialized) return;
 
     await _requestPermission();
@@ -47,10 +59,10 @@ class NotificationService {
     }
 
     _fcm.onTokenRefresh.listen((newToken) {
-      syncTokenWithBackend(fcmToken: newToken);
+      unawaited(syncTokenWithBackend(fcmToken: newToken));
     });
 
-    await syncTokenWithBackend();
+    unawaited(syncTokenWithBackend());
 
     _initialized = true;
   }
@@ -64,11 +76,9 @@ class NotificationService {
       final token = fcmToken ?? await getToken();
       if (token == null || token.isEmpty) return;
 
-      await ApiClient().post<dynamic>(
-        '${ApiConfig.usersPath}/fcm-token',
-        {'fcm_token': token},
-        token: authToken,
-      );
+      await ApiClient().post<dynamic>('${ApiConfig.usersPath}/fcm-token', {
+        'fcm_token': token,
+      }, token: authToken);
     } catch (e) {
       debugPrint('[FCM] Gagal sinkronisasi token ke backend: $e');
     }
@@ -96,15 +106,14 @@ class NotificationService {
   }
 
   Future<void> _setupLocalNotifications() async {
-    const androidSettings = AndroidInitializationSettings(
-      '@mipmap/launcher_icon',
-    );
+    const androidSettings = AndroidInitializationSettings(_smallIcon);
     const initSettings = InitializationSettings(android: androidSettings);
 
     await _localNotifications.initialize(
       initSettings,
       onDidReceiveNotificationResponse: (details) {
         debugPrint('[FCM] Local notification tapped: ${details.payload}');
+        unawaited(_navigateToHomeIfLoggedIn());
       },
     );
 
@@ -117,7 +126,8 @@ class NotificationService {
 
     await _localNotifications
         .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin>()
+          AndroidFlutterLocalNotificationsPlugin
+        >()
         ?.createNotificationChannel(channel);
   }
 
@@ -136,7 +146,7 @@ class NotificationService {
           channelDescription: _channelDescription,
           importance: Importance.high,
           priority: Priority.high,
-          icon: '@mipmap/launcher_icon',
+          icon: _smallIcon,
         ),
       ),
     );
@@ -144,5 +154,19 @@ class NotificationService {
 
   void _handleNotificationTap(RemoteMessage message) {
     debugPrint('[FCM] Notification opened app: ${message.data}');
+    unawaited(_navigateToHomeIfLoggedIn());
+  }
+
+  Future<void> _navigateToHomeIfLoggedIn() async {
+    try {
+      final isLoggedIn = await StorageService().isLoggedIn();
+      if (!isLoggedIn) return;
+      _navigatorKey?.currentState?.pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const HomePage()),
+        (route) => false,
+      );
+    } catch (e) {
+      debugPrint('[FCM] Navigation error: $e');
+    }
   }
 }

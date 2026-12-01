@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/services/screening_service.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../profile/presentation/pages/profile_page.dart';
 import '../../domain/screening_state.dart';
 import './screening_result_page.dart';
 
@@ -375,10 +376,19 @@ class _ScreeningStep4PageState extends State<ScreeningStep4Page> {
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 16.0),
-            child: CircleAvatar(
-              backgroundColor: AppColors.brand,
-              radius: 16,
-              child: const Icon(Icons.person, color: Colors.white, size: 20),
+            child: InkWell(
+              onTap: _isLoading
+                  ? null
+                  : () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const ProfilePage()),
+                    ),
+              customBorder: const CircleBorder(),
+              child: const CircleAvatar(
+                backgroundColor: AppColors.brand,
+                radius: 16,
+                child: Icon(Icons.person, color: Colors.white, size: 20),
+              ),
             ),
           ),
         ],

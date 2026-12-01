@@ -49,8 +49,8 @@ class _RegisterPageState extends State<RegisterPage> {
       _nameErrorText = name.isEmpty ? 'Nama lengkap wajib diisi' : null;
       _emailErrorText = email.isEmpty
           ? 'Email wajib diisi'
-          : (!email.endsWith('@gmail.com')
-                ? 'Email harus berakhiran @gmail.com'
+          : (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)
+                ? 'Format email tidak valid'
                 : null);
       _passwordErrorText = pass.length < 8 ? 'Minimal 8 karakter' : null;
       _confirmErrorText = confirm != pass ? 'Kata sandi tidak sama' : null;
@@ -260,9 +260,12 @@ class _RegisterPageState extends State<RegisterPage> {
                     textInputAction: TextInputAction.next,
                     style: const TextStyle(fontSize: 14, color: AppColors.ink),
                     onChanged: (value) {
+                      final trimmed = value.trim();
                       setState(() {
-                        if (value.isNotEmpty && !value.endsWith('@gmail.com')) {
-                          _emailErrorText = 'Email harus berakhiran @gmail.com';
+                        if (trimmed.isNotEmpty &&
+                            !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
+                                .hasMatch(trimmed)) {
+                          _emailErrorText = 'Format email tidak valid';
                         } else {
                           _emailErrorText = null;
                         }

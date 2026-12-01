@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../config/api_config.dart';
 import '../models/api_response.dart';
 import '../models/auth_models.dart';
@@ -23,7 +25,7 @@ class AuthService {
     if (response.success && response.data != null) {
       await _storage.saveToken(response.data!.token);
       await _storage.saveUser(response.data!.user);
-      await NotificationService().syncTokenWithBackend();
+      unawaited(NotificationService().syncTokenWithBackend());
     }
     return response;
   }
@@ -36,10 +38,9 @@ class AuthService {
   }
 
   Future<ApiResponse<dynamic>> forgotPassword(String email) async {
-    return await _apiClient.post(
-      ApiConfig.forgotPasswordPath,
-      {'email': email},
-    );
+    return await _apiClient.post(ApiConfig.forgotPasswordPath, {
+      'email': email,
+    });
   }
 
   Future<ApiResponse<dynamic>> resetPassword({
@@ -47,17 +48,25 @@ class AuthService {
     required String token,
     required String newPassword,
   }) async {
-    return await _apiClient.post(
-      ApiConfig.resetPasswordPath,
-      {
-        'id': userId,
-        'token': token,
-        'newPassword': newPassword,
-      },
-    );
+    return await _apiClient.post(ApiConfig.resetPasswordPath, {
+      'id': userId,
+      'token': token,
+      'newPassword': newPassword,
+    });
   }
 
   Future<void> logout() async {
+    try {
+      final token = await _storage.getToken();
+      if (token != null && token.isNotEmpty) {
+        await _apiClient.delete<dynamic>(
+          '${ApiConfig.usersPath}/fcm-token',
+          token: token,
+        );
+      }
+    } catch (_) {
+      // Tetap lanjutkan logout lokal walau offline
+    }
     await _storage.clearAll();
   }
 

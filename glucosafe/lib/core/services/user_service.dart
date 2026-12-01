@@ -1,5 +1,6 @@
-import 'dart:io';
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:http/http.dart' as http;
 
@@ -97,26 +98,42 @@ class UserService {
       );
       final request = http.MultipartRequest('PUT', url);
 
-      request.headers.addAll(ApiConfig.headersWithAuth(token));
+      request.headers['Authorization'] = 'Bearer $token';
+      request.headers['Accept'] = 'application/json';
       request.files.add(
         await http.MultipartFile.fromPath('photo', imageFile.path),
       );
 
-      final streamedResponse = await request.send().timeout(
-        const Duration(seconds: 30),
-      );
+      final streamedResponse = await request.send().timeout(ApiConfig.timeout);
       final response = await http.Response.fromStream(streamedResponse);
 
       if (response.statusCode == 200) {
         // Setelah upload sukses, ambil profil terbaru
         return await getProfile();
       } else {
-        final jsonResponse = jsonDecode(response.body);
-        return ApiResponse<User>(
-          success: false,
-          message: jsonResponse['message'] ?? 'Gagal upload foto',
-        );
+        String message = 'Gagal upload foto';
+        try {
+          final decoded = jsonDecode(response.body);
+          if (decoded is Map<String, dynamic> && decoded['message'] is String) {
+            message = decoded['message'] as String;
+          }
+        } catch (_) {
+          message =
+              'Server sedang mengalami gangguan (${response.statusCode}).';
+        }
+        return ApiResponse<User>(success: false, message: message);
       }
+    } on TimeoutException {
+      return ApiResponse<User>(
+        success: false,
+        message: 'Waktu koneksi habis saat mengunggah foto.',
+      );
+    } on SocketException {
+      return ApiResponse<User>(
+        success: false,
+        message:
+            'Tidak dapat terhubung ke server. Periksa koneksi internet Anda.',
+      );
     } catch (e) {
       return ApiResponse<User>(
         success: false,

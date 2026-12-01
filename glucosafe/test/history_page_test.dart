@@ -79,4 +79,63 @@ void main() {
     expect(find.text('Total 25 Pemeriksaan'), findsOneWidget);
     expect(find.text('Semua riwayat telah dimuat'), findsOneWidget);
   });
+
+  testWidgets('Menampilkan tren dinamis sesuai perubahan skor terbaru', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    // 1. Tren meningkat (terbaru 60 > sebelumnya 30)
+    await tester.pumpWidget(
+      MaterialApp(
+        home: HistoryPage(
+          key: const ValueKey('increasing'),
+          loadHistory: ({page, limit}) async => ApiResponse(
+            success: true,
+            message: 'ok',
+            data: [
+              {
+                'id': 2,
+                'created_at': '2026-11-10 10:00:00',
+                'risk_percent': '60.00',
+                'risk_label': 'Tinggi',
+                'bmi': '27.0',
+              },
+              {
+                'id': 1,
+                'created_at': '2026-11-01 10:00:00',
+                'risk_percent': '30.00',
+                'risk_label': 'Sedang',
+                'bmi': '25.0',
+              },
+            ],
+            pagination: {'page': 1, 'limit': 20, 'total': 2, 'hasMore': false},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Tren Meningkat'), findsOneWidget);
+
+    // 2. Kurang dari 2 pemeriksaan -> label tren disembunyikan
+    await tester.pumpWidget(
+      MaterialApp(
+        home: HistoryPage(
+          key: const ValueKey('single'),
+          loadHistory: ({page, limit}) async => ApiResponse(
+            success: true,
+            message: 'ok',
+            data: [_makeRecordJson(1)],
+            pagination: {'page': 1, 'limit': 20, 'total': 1, 'hasMore': false},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Tren Membaik'), findsNothing);
+    expect(find.text('Tren Meningkat'), findsNothing);
+    expect(find.text('Tren Stabil'), findsNothing);
+  });
 }
