@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/services/user_service.dart';
 import '../../../../core/services/storage_service.dart';
@@ -55,9 +56,9 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
       _newPasswordError = null;
       _confirmNewPasswordError = null;
 
-      final currentPass = _currentPasswordController.text.trim();
-      final newPass = _newPasswordController.text.trim();
-      final confirmPass = _confirmNewPasswordController.text.trim();
+      final currentPass = _currentPasswordController.text;
+      final newPass = _newPasswordController.text;
+      final confirmPass = _confirmNewPasswordController.text;
 
       if (currentPass.isEmpty) {
         _currentPasswordError = 'Kata sandi lama wajib diisi';
@@ -72,7 +73,8 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
       if (confirmPass.isEmpty) {
         _confirmNewPasswordError = 'Konfirmasi kata sandi wajib diisi';
       } else if (confirmPass != newPass) {
-        _confirmNewPasswordError = 'Konfirmasi kata sandi harus sama dengan kata sandi baru';
+        _confirmNewPasswordError =
+            'Konfirmasi kata sandi harus sama dengan kata sandi baru';
       }
     });
   }
@@ -89,9 +91,9 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
     setState(() => _isSaving = true);
 
     final request = ChangePasswordRequest(
-      currentPassword: _currentPasswordController.text.trim(),
-      newPassword: _newPasswordController.text.trim(),
-      confirmNewPassword: _confirmNewPasswordController.text.trim(),
+      currentPassword: _currentPasswordController.text,
+      newPassword: _newPasswordController.text,
+      confirmNewPassword: _confirmNewPasswordController.text,
     );
 
     try {
@@ -119,10 +121,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
         );
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(res.message),
-            backgroundColor: Colors.red,
-          ),
+          SnackBar(content: Text(res.message), backgroundColor: Colors.red),
         );
       }
     } catch (e) {
@@ -229,10 +228,16 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                     TextField(
                       controller: _currentPasswordController,
                       obscureText: _obscureCurrentPassword,
-                      style: const TextStyle(fontSize: 14, color: AppColors.ink),
+                      style: const TextStyle(
+                        fontSize: 14,
+                        color: AppColors.ink,
+                      ),
                       decoration: InputDecoration(
                         hintText: 'Masukkan kata sandi saat ini',
-                        hintStyle: const TextStyle(fontSize: 14, color: AppColors.hint),
+                        hintStyle: const TextStyle(
+                          fontSize: 14,
+                          color: AppColors.hint,
+                        ),
                         filled: true,
                         fillColor: Colors.white,
                         isDense: true,
@@ -247,7 +252,10 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide(color: AppColors.brand2, width: 1.5),
+                          borderSide: BorderSide(
+                            color: AppColors.brand2,
+                            width: 1.5,
+                          ),
                         ),
                         suffixIcon: IconButton(
                           icon: Icon(
@@ -260,24 +268,15 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                           tooltip: _obscureCurrentPassword
                               ? 'Tampilkan kata sandi'
                               : 'Sembunyikan kata sandi',
-                          onPressed: () =>
-                              setState(() => _obscureCurrentPassword = !_obscureCurrentPassword),
+                          onPressed: () => setState(
+                            () => _obscureCurrentPassword =
+                                !_obscureCurrentPassword,
+                          ),
                         ),
                         errorText: _currentPasswordError,
                         errorStyle: const TextStyle(fontSize: 12),
                       ),
                     ),
-                    if (_currentPasswordError != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 4),
-                        child: Text(
-                          _currentPasswordError!,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: Colors.red,
-                          ),
-                        ),
-                      ),
                   ],
                 ),
               ),
@@ -314,10 +313,16 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                     TextField(
                       controller: _newPasswordController,
                       obscureText: _obscureNewPassword,
-                      style: const TextStyle(fontSize: 14, color: AppColors.ink),
+                      style: const TextStyle(
+                        fontSize: 14,
+                        color: AppColors.ink,
+                      ),
                       decoration: InputDecoration(
                         hintText: 'Masukkan kata sandi baru',
-                        hintStyle: const TextStyle(fontSize: 14, color: AppColors.hint),
+                        hintStyle: const TextStyle(
+                          fontSize: 14,
+                          color: AppColors.hint,
+                        ),
                         filled: true,
                         fillColor: Colors.white,
                         isDense: true,
@@ -332,7 +337,10 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide(color: AppColors.brand2, width: 1.5),
+                          borderSide: BorderSide(
+                            color: AppColors.brand2,
+                            width: 1.5,
+                          ),
                         ),
                         suffixIcon: IconButton(
                           icon: Icon(
@@ -345,24 +353,14 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                           tooltip: _obscureNewPassword
                               ? 'Tampilkan kata sandi'
                               : 'Sembunyikan kata sandi',
-                          onPressed: () =>
-                              setState(() => _obscureNewPassword = !_obscureNewPassword),
+                          onPressed: () => setState(
+                            () => _obscureNewPassword = !_obscureNewPassword,
+                          ),
                         ),
                         errorText: _newPasswordError,
                         errorStyle: const TextStyle(fontSize: 12),
                       ),
                     ),
-                    if (_newPasswordError != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 4),
-                        child: Text(
-                          _newPasswordError!,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: Colors.red,
-                          ),
-                        ),
-                      ),
                   ],
                 ),
               ),
@@ -399,10 +397,16 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                     TextField(
                       controller: _confirmNewPasswordController,
                       obscureText: _obscureConfirmNewPassword,
-                      style: const TextStyle(fontSize: 14, color: AppColors.ink),
+                      style: const TextStyle(
+                        fontSize: 14,
+                        color: AppColors.ink,
+                      ),
                       decoration: InputDecoration(
                         hintText: 'Konfirmasi kata sandi baru',
-                        hintStyle: const TextStyle(fontSize: 14, color: AppColors.hint),
+                        hintStyle: const TextStyle(
+                          fontSize: 14,
+                          color: AppColors.hint,
+                        ),
                         filled: true,
                         fillColor: Colors.white,
                         isDense: true,
@@ -417,7 +421,10 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide(color: AppColors.brand2, width: 1.5),
+                          borderSide: BorderSide(
+                            color: AppColors.brand2,
+                            width: 1.5,
+                          ),
                         ),
                         suffixIcon: IconButton(
                           icon: Icon(
@@ -430,25 +437,15 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                           tooltip: _obscureConfirmNewPassword
                               ? 'Tampilkan kata sandi'
                               : 'Sembunyikan kata sandi',
-                          onPressed: () =>
-                              setState(() => _obscureConfirmNewPassword =
-                                  !_obscureConfirmNewPassword),
+                          onPressed: () => setState(
+                            () => _obscureConfirmNewPassword =
+                                !_obscureConfirmNewPassword,
+                          ),
                         ),
                         errorText: _confirmNewPasswordError,
                         errorStyle: const TextStyle(fontSize: 12),
                       ),
                     ),
-                    if (_confirmNewPasswordError != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 4),
-                        child: Text(
-                          _confirmNewPasswordError!,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: Colors.red,
-                          ),
-                        ),
-                      ),
                   ],
                 ),
               ),
@@ -477,7 +474,8 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                           child: CircularProgressIndicator(
                             strokeWidth: 2.5,
                             valueColor: AlwaysStoppedAnimation<Color>(
-                                Color(0xFF334155)),
+                              Color(0xFF334155),
+                            ),
                           ),
                         )
                       : const Row(

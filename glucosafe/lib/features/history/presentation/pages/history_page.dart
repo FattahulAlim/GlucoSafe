@@ -29,7 +29,8 @@ class HistoryPage extends StatefulWidget {
   final Future<ApiResponse<List<Map<String, dynamic>>>> Function({
     int? page,
     int? limit,
-  })? loadHistory;
+  })?
+  loadHistory;
 
   @override
   State<HistoryPage> createState() => _HistoryPageState();
@@ -85,10 +86,7 @@ class _HistoryPageState extends State<HistoryPage> {
 
     try {
       final fetcher = widget.loadHistory ?? _historyService.getHistory;
-      final response = await fetcher(
-        page: 1,
-        limit: _pageSize,
-      );
+      final response = await fetcher(page: 1, limit: _pageSize);
       if (!mounted) return;
       if (!response.success || response.data == null) {
         setState(() => _errorMessage = response.message);
@@ -138,10 +136,7 @@ class _HistoryPageState extends State<HistoryPage> {
 
     try {
       final fetcher = widget.loadHistory ?? _historyService.getHistory;
-      final response = await fetcher(
-        page: nextPage,
-        limit: _pageSize,
-      );
+      final response = await fetcher(page: nextPage, limit: _pageSize);
       if (!mounted) return;
       if (!response.success || response.data == null) {
         setState(() => _loadMoreError = response.message);
@@ -238,27 +233,10 @@ class _HistoryPageState extends State<HistoryPage> {
                               ),
                             ),
                           ),
-                          const SizedBox(width: 8),
-                          const Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.trending_down_rounded,
-                                size: 18,
-                                color: AppColors.greenText,
-                              ),
-                              SizedBox(width: 4),
-                              Text(
-                                'Tren Membaik',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  height: 20 / 14,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.greenText,
-                                ),
-                              ),
-                            ],
-                          ),
+                          if (_records.length >= 2) ...[
+                            const SizedBox(width: 8),
+                            _buildTrendIndicator(),
+                          ],
                         ],
                       ),
                       const SizedBox(height: 12),
@@ -284,6 +262,44 @@ class _HistoryPageState extends State<HistoryPage> {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildTrendIndicator() {
+    final diff = _records[0].percentValue - _records[1].percentValue;
+    final IconData icon;
+    final String label;
+    final Color color;
+
+    if (diff < -0.5) {
+      icon = Icons.trending_down_rounded;
+      label = 'Tren Membaik';
+      color = AppColors.greenText;
+    } else if (diff > 0.5) {
+      icon = Icons.trending_up_rounded;
+      label = 'Tren Meningkat';
+      color = AppColors.redText;
+    } else {
+      icon = Icons.trending_flat_rounded;
+      label = 'Tren Stabil';
+      color = AppColors.slate;
+    }
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 18, color: color),
+        const SizedBox(width: 4),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 14,
+            height: 20 / 14,
+            fontWeight: FontWeight.w600,
+            color: color,
+          ),
+        ),
+      ],
     );
   }
 

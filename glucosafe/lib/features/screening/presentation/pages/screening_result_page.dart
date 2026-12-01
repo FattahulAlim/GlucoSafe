@@ -72,11 +72,10 @@ class _ScreeningResultPageState extends State<ScreeningResultPage> {
       if (response.success) {
         resetScreeningForm();
         _showMessage(context, 'Hasil skrining berhasil disimpan ke riwayat.');
-        Navigator.pushReplacement(
+        Navigator.pushAndRemoveUntil(
           context,
-          MaterialPageRoute(
-            builder: (context) => const HistoryPage(),
-          ),
+          MaterialPageRoute(builder: (context) => const HistoryPage()),
+          (route) => false,
         );
       } else {
         _showMessage(
@@ -118,9 +117,7 @@ class _ScreeningResultPageState extends State<ScreeningResultPage> {
               onBack: () => Navigator.maybePop(context),
               onProfile: () => Navigator.push(
                 context,
-                MaterialPageRoute(
-                  builder: (context) => const ProfilePage(),
-                ),
+                MaterialPageRoute(builder: (context) => const ProfilePage()),
               ),
             ),
 
@@ -252,8 +249,9 @@ class _ScreeningResultPageState extends State<ScreeningResultPage> {
                                 height: 20,
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2,
-                                  valueColor:
-                                      AlwaysStoppedAnimation<Color>(Colors.white),
+                                  valueColor: AlwaysStoppedAnimation<Color>(
+                                    Colors.white,
+                                  ),
                                 ),
                               )
                             : const Icon(
@@ -278,7 +276,8 @@ class _ScreeningResultPageState extends State<ScreeningResultPage> {
                       width: double.infinity,
                       height: 52,
                       child: OutlinedButton.icon(
-                        onPressed: widget.onRestartScreening ??
+                        onPressed:
+                            widget.onRestartScreening ??
                             () {
                               Navigator.pushAndRemoveUntil(
                                 context,
@@ -342,7 +341,7 @@ class _ResultSummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final risk = riskOf(percent);
+    final risk = riskFromLabel(riskLabel, fallbackPercent: percent);
 
     return Container(
       width: double.infinity,
@@ -449,7 +448,10 @@ class _ResultSummaryCard extends StatelessWidget {
             decoration: BoxDecoration(
               color: risk.bgColor,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: risk.color.withValues(alpha: 0.25), width: 1),
+              border: Border.all(
+                color: risk.color.withValues(alpha: 0.25),
+                width: 1,
+              ),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -821,7 +823,8 @@ class _ResultGaugePainter extends CustomPainter {
 
     canvas.drawCircle(center, radius, bgPaint);
 
-    final sweepAngleProgress = sweepAngleFull * (percent.clamp(0.0, 100.0) / 100.0);
+    final sweepAngleProgress =
+        sweepAngleFull * (percent.clamp(0.0, 100.0) / 100.0);
     canvas.drawArc(
       Rect.fromCircle(center: center, radius: radius),
       startAngle,

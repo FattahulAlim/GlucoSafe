@@ -1,0 +1,4 @@
+-keep class com.dexterous.** { *; }
+-keepattributes Signature
+-keep class com.google.gson.** { *; }
+-keep class com.it_nomads.fluttersecurestorage.** { *; }

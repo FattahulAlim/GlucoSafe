@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/services/screening_service.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../profile/presentation/pages/profile_page.dart';
 import '../../domain/screening_state.dart';
 import './screening_result_page.dart';
 
@@ -42,12 +43,13 @@ class _ScreeningStep4PageState extends State<ScreeningStep4Page> {
   }
 
   void _saveToNotifier() {
-    updateScreeningForm((f) => f.copyWith(
-          genHlth:
-              _generalHealthIndex == null ? null : _generalHealthIndex! + 1,
-          mentHlth: _mentalHealthDays.toInt(),
-          physHlth: _physicalHealthDays.toInt(),
-        ));
+    updateScreeningForm(
+      (f) => f.copyWith(
+        genHlth: _generalHealthIndex == null ? null : _generalHealthIndex! + 1,
+        mentHlth: _mentalHealthDays.toInt(),
+        physHlth: _physicalHealthDays.toInt(),
+      ),
+    );
   }
 
   Future<void> _submitScreening() async {
@@ -68,7 +70,8 @@ class _ScreeningStep4PageState extends State<ScreeningStep4Page> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
-              'Mohon lengkapi seluruh langkah skrining sebelum melanjutkan.'),
+            'Mohon lengkapi seluruh langkah skrining sebelum melanjutkan.',
+          ),
           backgroundColor: AppColors.error,
         ),
       );
@@ -91,18 +94,18 @@ class _ScreeningStep4PageState extends State<ScreeningStep4Page> {
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(
-            builder: (context) => ScreeningResultPage(
-              result: screeningResult,
-              form: form,
-            ),
+            builder: (context) =>
+                ScreeningResultPage(result: screeningResult, form: form),
           ),
         );
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(response.message.isNotEmpty
-                ? response.message
-                : 'Gagal mendapatkan prediksi skrining.'),
+            content: Text(
+              response.message.isNotEmpty
+                  ? response.message
+                  : 'Gagal mendapatkan prediksi skrining.',
+            ),
             backgroundColor: AppColors.error,
           ),
         );
@@ -189,8 +192,9 @@ class _ScreeningStep4PageState extends State<ScreeningStep4Page> {
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w500,
-                                color:
-                                    isSelected ? Colors.white : AppColors.mute,
+                                color: isSelected
+                                    ? Colors.white
+                                    : AppColors.mute,
                                 height: 1.2,
                               ),
                             ),
@@ -372,10 +376,19 @@ class _ScreeningStep4PageState extends State<ScreeningStep4Page> {
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 16.0),
-            child: CircleAvatar(
-              backgroundColor: AppColors.brand,
-              radius: 16,
-              child: const Icon(Icons.person, color: Colors.white, size: 20),
+            child: InkWell(
+              onTap: _isLoading
+                  ? null
+                  : () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const ProfilePage()),
+                    ),
+              customBorder: const CircleBorder(),
+              child: const CircleAvatar(
+                backgroundColor: AppColors.brand,
+                radius: 16,
+                child: Icon(Icons.person, color: Colors.white, size: 20),
+              ),
             ),
           ),
         ],
@@ -494,8 +507,9 @@ class _ScreeningStep4PageState extends State<ScreeningStep4Page> {
                               height: 24,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2.5,
-                                valueColor:
-                                    AlwaysStoppedAnimation<Color>(Colors.white),
+                                valueColor: AlwaysStoppedAnimation<Color>(
+                                  Colors.white,
+                                ),
                               ),
                             )
                           : FittedBox(

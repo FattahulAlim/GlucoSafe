@@ -2,15 +2,31 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
+const nodemailer = require('nodemailer');
 const db = require('../src/config/database');
-const { register, login } = require('../src/controllers/authController');
+const {
+  register,
+  login,
+  forgotPassword,
+  resetPassword,
+  resetPasswordRedirect,
+} = require('../src/controllers/authController');
 
 function createMockRes() {
   return {
     statusCode: 200,
     body: null,
+    contentType: null,
     status(code) {
       this.statusCode = code;
+      return this;
+    },
+    type(mime) {
+      this.contentType = mime;
+      return this;
+    },
+    send(payload) {
+      this.body = payload;
       return this;
     },
     json(data) {
@@ -22,15 +38,30 @@ function createMockRes() {
 
 const originalExecute = db.execute;
 const originalJwtSecret = process.env.JWT_SECRET;
+const originalEmailUser = process.env.EMAIL_USER;
+const originalEmailPass = process.env.EMAIL_PASS;
+const originalAppUrl = process.env.APP_URL;
+const originalCreateTransport = nodemailer.createTransport;
 
 test.beforeEach(() => {
   process.env.JWT_SECRET = 'test_secret_for_auth_123';
+  process.env.EMAIL_USER = 'glucosafe@example.com';
+  process.env.EMAIL_PASS = 'test_email_password';
+  process.env.APP_URL = 'glucosafe://reset-password';
 });
 
 test.afterEach(() => {
   db.execute = originalExecute;
-  if (originalJwtSecret === undefined) delete process.env.JWT_SECRET;
-  else process.env.JWT_SECRET = originalJwtSecret;
+  nodemailer.createTransport = originalCreateTransport;
+  for (const [key, value] of Object.entries({
+    JWT_SECRET: originalJwtSecret,
+    EMAIL_USER: originalEmailUser,
+    EMAIL_PASS: originalEmailPass,
+    APP_URL: originalAppUrl,
+  })) {
+    if (value === undefined) delete process.env[key];
+    else process.env[key] = value;
+  }
 });
 
 test('authController.register: tolak input tidak valid (400)', async () => {
@@ -138,4 +169,132 @@ test('authController.login: berhasil login dan kembalikan token jwt (200)', asyn
 
   const decoded = jwt.verify(res.body.data.token, process.env.JWT_SECRET);
   assert.equal(decoded.userId, 42);
+});
+
+test('authController.forgotPassword: response tidak membocorkan keberadaan email', async () => {
+  const oldPasswordHash = await bcrypt.hash('OldPassword123!', 10);
+  let sendEmail;
+  db.execute = async (sql) => {
+    if (sql.includes('SELECT id, email, password FROM users')) {
+      return [[{
+        id: 42,
+        email: 'budi@example.com',
+        password: oldPasswordHash,
+      }]];
+    }
+    return [[]];
+  };
+  nodemailer.createTransport = () => ({
+    sendMail: async (message) => {
+      sendEmail = message;
+    },
+  });
+
+  const registeredResponse = createMockRes();
+  await forgotPassword(
+    { body: { email: 'Budi@Example.com' } },
+    registeredResponse
+  );
+
+  db.execute = async () => [[]];
+  const unknownResponse = createMockRes();
+  await forgotPassword(
+    { body: { email: 'unknown@example.com' } },
+    unknownResponse
+  );
+
+  assert.equal(registeredResponse.statusCode, 200);
+  assert.deepEqual(registeredResponse.body, unknownResponse.body);
+  assert.equal(registeredResponse.body.message, 'Link reset sudah dikirim ke email');
+  assert.equal(sendEmail.to, 'budi@example.com');
+
+  const resetUrl = new URL(sendEmail.text.match(/glucosafe:\S+/)[0]);
+  const decoded = jwt.verify(
+    resetUrl.searchParams.get('token'),
+    `${process.env.JWT_SECRET}${oldPasswordHash}`
+  );
+  assert.equal(resetUrl.searchParams.get('id'), '42');
+  assert.equal(decoded.userId, 42);
+  assert.ok(decoded.exp - decoded.iat <= 60 * 60);
+});
+
+test('authController.resetPassword: tolak kata sandi di bawah 8 karakter', async () => {
+  const req = {
+    body: { id: 42, token: 'token', newPassword: '1234567' },
+  };
+  const res = createMockRes();
+
+  await resetPassword(req, res);
+
+  assert.equal(res.statusCode, 400);
+  assert.equal(res.body.success, false);
+});
+
+test('authController.resetPassword: simpan hash baru dan tolak pemakaian ulang token', async () => {
+  const oldPasswordHash = await bcrypt.hash('OldPassword123!', 10);
+  const token = jwt.sign(
+    { userId: 42 },
+    `${process.env.JWT_SECRET}${oldPasswordHash}`,
+    { expiresIn: '1h' }
+  );
+  let storedPasswordHash = oldPasswordHash;
+  db.execute = async (sql, params) => {
+    if (sql.includes('SELECT id, password FROM users')) {
+      return [[{ id: 42, password: storedPasswordHash }]];
+    }
+    if (sql.includes('UPDATE users SET password')) {
+      storedPasswordHash = params[0];
+      return [{ affectedRows: 1 }];
+    }
+    return [[]];
+  };
+
+  const req = {
+    body: { id: 42, token, newPassword: 'NewPassword123!' },
+  };
+  const res = createMockRes();
+
+  await resetPassword(req, res);
+
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.success, true);
+  assert.equal(await bcrypt.compare('NewPassword123!', storedPasswordHash), true);
+
+  const reusedTokenRes = createMockRes();
+  await resetPassword(req, reusedTokenRes);
+  assert.equal(reusedTokenRes.statusCode, 400);
+});
+
+test('authController.forgotPassword: mendukung APP_URL bertipe https://', async () => {
+  process.env.APP_URL = 'https://backend-glucosafe-production.up.railway.app/api/auth/reset-password-redirect';
+  const oldPasswordHash = await bcrypt.hash('OldPassword123!', 10);
+  let sentMessage = null;
+  db.execute = async () => [[{ id: 7, email: 'budi@example.com', password: oldPasswordHash }]];
+  nodemailer.createTransport = () => ({
+    sendMail: async (message) => {
+      sentMessage = message;
+    },
+  });
+
+  const res = createMockRes();
+  await forgotPassword({ body: { email: 'budi@example.com' } }, res);
+
+  assert.equal(res.statusCode, 200);
+  assert.ok(sentMessage);
+  assert.match(
+    sentMessage.html,
+    /https:\/\/backend-glucosafe-production\.up\.railway\.app\/api\/auth\/reset-password-redirect\?id=7&amp;token=/
+  );
+});
+
+test('authController.resetPasswordRedirect: kembalikan HTML redirect ke glucosafe://reset-password', () => {
+  const invalidRes = createMockRes();
+  resetPasswordRedirect({ query: { id: 'abc', token: '' } }, invalidRes);
+  assert.equal(invalidRes.statusCode, 400);
+
+  const validRes = createMockRes();
+  resetPasswordRedirect({ query: { id: '42', token: 'tok_123' } }, validRes);
+  assert.equal(validRes.statusCode, 200);
+  assert.equal(validRes.contentType, 'html');
+  assert.match(validRes.body, /glucosafe:\/\/reset-password\?id=42&amp;token=tok_123/);
 });

@@ -3,8 +3,18 @@ import '../../screening/domain/screening_options.dart';
 import '../../screening/domain/screening_result.dart';
 
 const List<String> _monthNames = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
-  'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'Mei',
+  'Jun',
+  'Jul',
+  'Agu',
+  'Sep',
+  'Okt',
+  'Nov',
+  'Des',
 ];
 
 /// Ringkasan Beranda, dihitung dari daftar riwayat skrining pengguna.
@@ -12,6 +22,7 @@ class HomeSummary {
   const HomeSummary({
     required this.lastPercent,
     required this.lastDate,
+    required this.risk,
     required this.infoLabel,
     required this.infoValue,
     required this.infoNote,
@@ -21,6 +32,7 @@ class HomeSummary {
 
   final double lastPercent;
   final String lastDate;
+  final Risk risk;
 
   /// Baris info di bawah cincin: "`<infoLabel><infoValue> (<infoNote>)`".
   final String infoLabel;
@@ -30,8 +42,6 @@ class HomeSummary {
   /// Persentase dari yang paling lama ke yang paling baru (maksimal 5).
   final List<double> trendValues;
   final List<String> trendLabels;
-
-  Risk get risk => riskOf(lastPercent);
 
   /// Null jika belum ada riwayat.
   static HomeSummary? fromHistory(
@@ -87,6 +97,10 @@ class HomeSummary {
     return HomeSummary(
       lastPercent: latest.riskPercent,
       lastDate: _formatDate(latest.createdAt?.toLocal()),
+      risk: riskFromLabel(
+        latest.riskLabel,
+        fallbackPercent: latest.riskPercent,
+      ),
       infoLabel: infoLabel,
       infoValue: infoValue,
       infoNote: infoNote,

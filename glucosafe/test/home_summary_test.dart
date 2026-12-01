@@ -9,15 +9,14 @@ ScreeningResult _rec(
   double percent, {
   double? bmi = 25.7,
   double? height = 165,
-}) =>
-    ScreeningResult(
-      id: id,
-      createdAt: date,
-      riskPercent: percent,
-      riskLabel: 'Rendah',
-      bmi: bmi,
-      heightCm: height,
-    );
+}) => ScreeningResult(
+  id: id,
+  createdAt: date,
+  riskPercent: percent,
+  riskLabel: 'Rendah',
+  bmi: bmi,
+  heightCm: height,
+);
 
 void main() {
   test('tanpa riwayat menghasilkan null', () {
@@ -66,8 +65,9 @@ void main() {
   });
 
   test('berat badan ideal dihitung dari tinggi', () {
-    final summary =
-        HomeSummary.fromHistory([_rec(1, DateTime(2026, 10, 14), 28)])!;
+    final summary = HomeSummary.fromHistory([
+      _rec(1, DateTime(2026, 10, 14), 28),
+    ])!;
 
     expect(summary.infoLabel, 'Berat badan ideal: ');
     expect(summary.infoValue, '50–68 kg');
@@ -75,8 +75,9 @@ void main() {
   });
 
   test('tanpa tinggi, baris info memakai BMI terakhir', () {
-    final summary = HomeSummary.fromHistory(
-        [_rec(1, DateTime(2026, 10, 14), 28, height: null)])!;
+    final summary = HomeSummary.fromHistory([
+      _rec(1, DateTime(2026, 10, 14), 28, height: null),
+    ])!;
 
     expect(summary.infoLabel, 'BMI terakhir: ');
     expect(summary.infoValue, '25.7');
@@ -97,5 +98,19 @@ void main() {
     expect(result.bmi, 25.7);
     expect(result.heightCm, 165.0);
     expect(result.weightKg, isNull);
+  });
+
+  test('riskOf mengikuti threshold model ML (20% dan 45%)', () {
+    expect(riskOf(19.9), Risk.rendah);
+    expect(riskOf(20.0), Risk.sedang);
+    expect(riskOf(44.9), Risk.sedang);
+    expect(riskOf(45.0), Risk.tinggi);
+  });
+
+  test('riskFromLabel memprioritaskan label backend dengan fallback', () {
+    expect(riskFromLabel('Rendah', fallbackPercent: 50), Risk.rendah);
+    expect(riskFromLabel('Sedang', fallbackPercent: 10), Risk.sedang);
+    expect(riskFromLabel('Tinggi', fallbackPercent: 15), Risk.tinggi);
+    expect(riskFromLabel(null, fallbackPercent: 25), Risk.sedang);
   });
 }

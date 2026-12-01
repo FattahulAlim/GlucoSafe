@@ -1,3 +1,5 @@
+const Object _unset = Object();
+
 /// Model representasi data profil pengguna GlucoSafe.
 class UserProfile {
   final String name;
@@ -14,15 +16,15 @@ class UserProfile {
     required this.name,
     required this.email,
     required this.initials,
-    this.inspectionCount = 5,
-    this.lastInspectionDate = '14 Okt 2023',
-    this.lastRiskStatus = 'Tidak Berisiko',
+    this.inspectionCount = 0,
+    this.lastInspectionDate = 'Belum ada',
+    this.lastRiskStatus = '',
     this.isVerified = true,
     this.photoAsset,
     this.photoUrl,
   });
 
-  /// Data profil default sesuai desain (Rahmawati)
+  /// Data profil contoh untuk preview / pengujian statis
   static const UserProfile defaultUser = UserProfile(
     name: 'Rahmawati',
     email: 'rahmawati.santoso@email.com',
@@ -51,8 +53,8 @@ class UserProfile {
     String? lastInspectionDate,
     String? lastRiskStatus,
     bool? isVerified,
-    String? photoAsset,
-    String? photoUrl,
+    Object? photoAsset = _unset,
+    Object? photoUrl = _unset,
   }) {
     return UserProfile(
       name: name ?? this.name,
@@ -62,8 +64,12 @@ class UserProfile {
       lastInspectionDate: lastInspectionDate ?? this.lastInspectionDate,
       lastRiskStatus: lastRiskStatus ?? this.lastRiskStatus,
       isVerified: isVerified ?? this.isVerified,
-      photoAsset: photoAsset ?? this.photoAsset,
-      photoUrl: photoUrl ?? this.photoUrl,
+      photoAsset: identical(photoAsset, _unset)
+          ? this.photoAsset
+          : photoAsset as String?,
+      photoUrl: identical(photoUrl, _unset)
+          ? this.photoUrl
+          : photoUrl as String?,
     );
   }
 }
