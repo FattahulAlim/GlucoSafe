@@ -19,4 +19,15 @@ class ApiConfig {
     ...headers,
     'Authorization': 'Bearer $token',
   };
+
+  /// Mengubah path foto relatif dari backend menjadi URL penuh yang valid.
+  static String? resolvePhotoUrl(String? photoUrl) {
+    if (photoUrl == null) return null;
+    final trimmed = photoUrl.trim();
+    if (trimmed.isEmpty) return null;
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      return trimmed;
+    }
+    return trimmed.startsWith('/') ? '$baseUrl$trimmed' : '$baseUrl/$trimmed';
+  }
 }

@@ -1,7 +1,9 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:glucosafe/core/models/user.dart';
 import 'package:glucosafe/core/services/storage_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 String _makeJwt(Map<String, dynamic> payload) {
   final header = base64Url.encode(
@@ -51,5 +53,29 @@ void main() {
     expect(StorageService.isTokenExpired('not-a-jwt'), isFalse);
     expect(StorageService.isTokenExpired('a.!!!.c'), isFalse);
     expect(StorageService.isTokenExpired(_makeJwt({'userId': 1})), isFalse);
+  });
+
+  test('userNotifier sinkron saat saveUser, getUser, dan clearAll', () async {
+    SharedPreferences.setMockInitialValues({});
+    final storage = StorageService();
+    storage.userNotifier.value = null;
+
+    const user = User(
+      id: 7,
+      name: 'Fattah',
+      email: 'fattah@example.com',
+      photoUrl: '/uploads/avatars/7.png',
+    );
+    await storage.saveUser(user);
+    expect(storage.userNotifier.value?.photoUrl, '/uploads/avatars/7.png');
+
+    storage.userNotifier.value = null;
+    final loaded = await storage.getUser();
+    expect(loaded?.id, 7);
+    expect(storage.userNotifier.value?.photoUrl, '/uploads/avatars/7.png');
+
+    await storage.clearAll();
+    expect(storage.userNotifier.value, isNull);
+    expect(await storage.getUser(), isNull);
   });
 }
