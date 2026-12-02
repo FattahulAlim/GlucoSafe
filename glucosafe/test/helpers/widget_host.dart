@@ -12,8 +12,8 @@ Future<void> pumpPage(WidgetTester tester, Widget page, {double width = 400}) as
   await tester.pump();
 }
 
-Future<void> pumpOnTopOfHome(WidgetTester tester, Widget page) async {
-  await useTallScreen(tester);
+Future<void> pumpOnTopOfHome(WidgetTester tester, Widget page, {double width = 400}) async {
+  await useTallScreen(tester, width: width);
   await tester.pumpWidget(
     const MaterialApp(home: Scaffold(body: Center(child: Text('Beranda')))),
   );
