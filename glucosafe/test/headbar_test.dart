@@ -154,7 +154,9 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      const MaterialApp(home: Scaffold(body: HeadBar(title: 'Beranda'))),
+      const MaterialApp(
+        home: Scaffold(body: HeadBar(title: 'Beranda')),
+      ),
     );
     await tester.pumpAndSettle();
 
@@ -176,7 +178,9 @@ void main() {
         );
 
         await tester.pumpWidget(
-          const MaterialApp(home: Scaffold(body: HeadBar(title: 'Beranda'))),
+          const MaterialApp(
+            home: Scaffold(body: HeadBar(title: 'Beranda')),
+          ),
         );
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 50)),
@@ -222,7 +226,9 @@ void main() {
       );
 
       await tester.pumpWidget(
-        const MaterialApp(home: Scaffold(body: HeadBar(title: 'Profil'))),
+        const MaterialApp(
+          home: Scaffold(body: HeadBar(title: 'Profil')),
+        ),
       );
       await tester.pumpAndSettle();
 

@@ -202,18 +202,11 @@ class _HeadBarProfileAvatarState extends State<_HeadBarProfileAvatar> {
   final StorageService _storage = StorageService();
 
   static const Widget _fallbackAvatar = DecoratedBox(
-    decoration: BoxDecoration(
-      color: AppColors.brand,
-      shape: BoxShape.circle,
-    ),
+    decoration: BoxDecoration(color: AppColors.brand, shape: BoxShape.circle),
     child: SizedBox(
       width: 32,
       height: 32,
-      child: Icon(
-        Icons.person_rounded,
-        size: 16,
-        color: Colors.white,
-      ),
+      child: Icon(Icons.person_rounded, size: 16, color: Colors.white),
     ),
   );
 
