@@ -265,7 +265,7 @@ void main() {
 
     for (final c in [
       (10.0, 'Rendah', 'Kondisi metabolik Anda terpantau stabil dalam batas aman.'),
-      (45.0, 'Sedang', 'Ada kecenderungan risiko sedang yang dapat dicegah dengan perbaikan gaya hidup.'),
+      (40.0, 'Sedang', 'Ada kecenderungan risiko sedang yang dapat dicegah dengan perbaikan gaya hidup.'),
       (80.0, 'Tinggi', 'Sangat dianjurkan berkonsultasi dengan dokter atau fasilitas kesehatan.'),
     ]) {
       testWidgets('risiko ${c.$2} (${c.$1}%): status dan pesan sesuai', (tester) async {
@@ -432,23 +432,25 @@ void main() {
       skip: true,
     );
 
-    testWidgets(
-      'pesan penjelasan konsisten dengan label dari server',
-      (tester) async {
-        await pumpPage(
-          tester,
-          ScreeningResultPage(
-            result: ScreeningResult.fromJson(predictJson(risk: 25, label: 'Sedang')),
-          ),
-          width: wide,
-        );
+    for (final c in [
+      (25.0, 'Sedang', 'Ada kecenderungan risiko sedang yang dapat dicegah dengan perbaikan gaya hidup.'),
+      (50.0, 'Tinggi', 'Sangat dianjurkan berkonsultasi dengan dokter atau fasilitas kesehatan.'),
+    ]) {
+      testWidgets(
+        'pesan sesuai label server untuk ${c.$1}% (${c.$2})',
+        (tester) async {
+          await pumpPage(
+            tester,
+            ScreeningResultPage(
+              result: ScreeningResult.fromJson(predictJson(risk: c.$1, label: c.$2)),
+            ),
+            width: wide,
+          );
 
-        expect(
-          find.text('Ada kecenderungan risiko sedang yang dapat dicegah dengan perbaikan gaya hidup.'),
-          findsOneWidget,
-        );
-      },
-      skip: true,
-    );
+          expect(find.text(c.$3), findsOneWidget);
+        },
+        skip: true,
+      );
+    }
   });
 }
