@@ -1,12 +1,14 @@
 {% extends "base.html" %}
-{% block title %}Halaman Tidak Ditemukan &mdash; GlucoSafe{% endblock %}
+{% block title %}Halaman Tidak Ditemukan | GlucoSafe Admin{% endblock %}
 {% block content %}
-<div class="error-page">
-  <p class="eyebrow">Kode 404</p>
+<section class="error-page">
+  <p class="kicker">Kode 404</p>
   <h1>Halaman Tidak Ditemukan</h1>
-  <p class="lead">Halaman yang Anda tuju tidak tersedia atau telah dipindahkan.</p>
-  <div class="hero-actions">
-    <a href="{{ url_for('pages.home') }}" class="button button-primary">Kembali ke Beranda</a>
+  <p class="subtitle">Halaman yang Anda tuju tidak tersedia atau telah dipindahkan.</p>
+  <div class="error-actions">
+    <a href="{{ url_for('admin.dashboard') if current_admin else url_for('admin.login') }}" class="btn btn-primary">
+      {{ 'Kembali ke Dashboard' if current_admin else 'Ke Halaman Login' }}
+    </a>
   </div>
-</div>
+</section>
 {% endblock %}

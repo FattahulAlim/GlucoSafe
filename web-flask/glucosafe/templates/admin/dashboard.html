@@ -1,0 +1,903 @@
+{% extends "base.html" %}
+{% block title %}Dashboard Telemetri &amp; Model ML | GlucoSafe Admin{% endblock %}
+{% block extra_scripts %}
+  <script src="{{ url_for('static', filename='js/charts.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/dashboard.js') }}" defer></script>
+{% endblock %}
+
+{% block content %}
+<div
+  id="dashboard-root"
+  data-csrf="{{ csrf_token }}"
+  data-overview-url="{{ url_for('admin.api_overview') }}"
+  data-workbench-url="{{ url_for('admin.api_workbench_predict') }}"
+  data-telemetry-url="{{ url_for('admin.api_telemetry') }}"
+  data-models-url="{{ url_for('admin.api_models') }}"
+  data-clinical-url="{{ url_for('admin.api_clinical_stats') }}"
+  data-audit-url="{{ url_for('admin.api_audit') }}"
+  data-datasets-url="{{ url_for('admin.api_datasets') }}"
+  data-datasets-process-url="{{ url_for('admin.process_dataset') }}"
+  data-password-url="{{ url_for('admin.api_change_password') }}"
+  data-download-base="{{ url_for('pages.download_csv', token='__TOKEN__') }}"
+>
+  <script id="initial-overview-data" type="application/json">{{ overview | tojson }}</script>
+
+  <!-- 1. Judul Konsol & Aksi Ringkas -->
+  <section class="console-header">
+    <div>
+      <p class="kicker">GlucoSafe Clinical Telemetry</p>
+      <h1>Konsol Evaluasi &amp; Telemetri Model ML</h1>
+      <p class="subtitle">
+        Pemantauan metrik klasifikasi risiko diabetes BRFSS 2015, latensi inferensi REST API mobile,
+        uji klinis langsung, dan audit operasional 5 administrator.
+      </p>
+    </div>
+    <div class="console-header-actions">
+      <button type="button" class="btn btn-secondary" id="refresh-all-btn">
+        Muat Ulang Data
+      </button>
+    </div>
+  </section>
+
+  <!-- 2. Strip KPI Asimetris (Focal Point + 3 Metrik Operasional) -->
+  <section class="kpi-strip" aria-label="Ringkasan Performa Model dan Infrastruktur">
+    <article class="kpi-card kpi-focal">
+      <div class="kpi-head">
+        <span class="kpi-label">ROC-AUC &amp; Recall Deteksi</span>
+        <span
+          class="status-tag {% if overview.active_metrics.roc_auc and overview.active_metrics.roc_auc >= 0.80 %}is-ok{% else %}is-warn{% endif %}"
+          id="kpi-roc-badge"
+        >
+          {% if overview.active_metrics.roc_auc and overview.active_metrics.roc_auc >= 0.80 %}
+            LULUS &gt;= 80%
+          {% elif overview.active_metrics.roc_auc %}
+            PERLU TINJAUAN
+          {% else %}
+            BELUM TERUKUR
+          {% endif %}
+        </span>
+      </div>
+      <div class="kpi-focal-body">
+        <div class="kpi-value-lg tabular" id="kpi-roc-value">
+          {% if overview.active_metrics.roc_auc is not none %}
+            {{ '%.2f%%' % (overview.active_metrics.roc_auc * 100) }}
+          {% else %}
+            -
+          {% endif %}
+        </div>
+        <div class="kpi-secondary-stat">
+          <span class="muted small">Sensitivity (Recall Diabetes)</span>
+          <strong class="tabular" id="kpi-recall-value">
+            {% if overview.active_metrics.recall is not none %}
+              {{ '%.2f%%' % (overview.active_metrics.recall * 100) }}
+            {% else %}
+              -
+            {% endif %}
+          </strong>
+        </div>
+      </div>
+      <p class="kpi-foot" id="kpi-algo-foot">
+        Aktif: <strong>{{ overview.model_status.algorithm or 'Belum ada model aktif' }}</strong>
+        {% if overview.model_status.version %}
+          (<code>{{ overview.model_status.version }}</code>)
+        {% endif %}
+      </p>
+    </article>
+
+    <article class="kpi-card">
+      <div class="kpi-head">
+        <span class="kpi-label">Validasi Klasifikasi</span>
+        <span class="status-tag is-neutral">TEST SET</span>
+      </div>
+      <div class="kpi-value tabular" id="kpi-f1-value">
+        {% if overview.active_metrics.f1 is not none %}
+          {{ '%.2f%%' % (overview.active_metrics.f1 * 100) }}
+        {% else %}
+          -
+        {% endif %}
+      </div>
+      <p class="kpi-foot tabular" id="kpi-acc-prec-foot">
+        F1-Score | Akurasi:
+        <strong>
+          {{ ('%.2f%%' % (overview.active_metrics.accuracy * 100)) if overview.active_metrics.accuracy is not none else '-' }}
+        </strong>
+        | Presisi:
+        <strong>
+          {{ ('%.2f%%' % (overview.active_metrics.precision * 100)) if overview.active_metrics.precision is not none else '-' }}
+        </strong>
+      </p>
+    </article>
+
+    <article class="kpi-card">
+      <div class="kpi-head">
+        <span class="kpi-label">Latensi Inferensi</span>
+        <span
+          class="status-tag {% if overview.latency_stats.avg_latency_ms is none %}is-neutral{% elif overview.latency_stats.nfr_passed %}is-ok{% else %}is-danger{% endif %}"
+          id="kpi-latency-badge"
+        >
+          {% if overview.latency_stats.avg_latency_ms is none %}
+            BELUM ADA DATA
+          {% elif overview.latency_stats.nfr_passed %}
+            NFR &lt; 500ms
+          {% else %}
+            MELEBIHI NFR
+          {% endif %}
+        </span>
+      </div>
+      <div class="kpi-value tabular" id="kpi-latency-value">
+        {% if overview.latency_stats.avg_latency_ms is not none %}
+          {{ '%.2f ms' % overview.latency_stats.avg_latency_ms }}
+        {% else %}
+          Belum ada
+        {% endif %}
+      </div>
+      <p class="kpi-foot tabular" id="kpi-latency-foot">
+        Total Inferensi Tercatat: <strong id="kpi-total-inferences">{{ overview.latency_stats.total_inferences }}</strong> transaksi
+      </p>
+    </article>
+
+    <article class="kpi-card">
+      <div class="kpi-head">
+        <span class="kpi-label">Dataset &amp; Skema</span>
+        <span class="status-tag {% if overview.storage_status.is_mysql %}is-ok{% else %}is-neutral{% endif %}" id="kpi-db-badge">
+          {{ overview.schema_summary.engine_label }}
+        </span>
+      </div>
+      <div class="kpi-value tabular" id="kpi-dataset-rows">
+        {{ '{:,}'.format(overview.schema_summary.brfss_reference_rows).replace(',', '.') }} <span class="kpi-unit">baris latih</span>
+      </div>
+      <p class="kpi-foot tabular" id="kpi-schema-foot">
+        15 Fitur BRFSS | {{ overview.schema_summary.table_count }} Tabel | {{ overview.schema_summary.active_admins_count }} Admin
+      </p>
+    </article>
+  </section>
+
+  <!-- 3. Zona Analitik 2 Grafik (Rasio 5:7) -->
+  <section class="charts-grid" aria-label="Visualisasi Performa dan Distribusi Klinis">
+    <article class="panel chart-panel">
+      <div class="panel-header">
+        <div>
+          <h2>Komparasi Algoritma Klasifikasi</h2>
+          <p class="muted small">Evaluasi nyata 5 algoritma pada test set BRFSS 2015 (12.640 sampel).</p>
+        </div>
+        <div class="metric-switch" role="group" aria-label="Pilih metrik perbandingan algoritma">
+          <button type="button" class="metric-pill is-active" data-algo-metric="roc_auc" aria-pressed="true">ROC-AUC</button>
+          <button type="button" class="metric-pill" data-algo-metric="recall_score" aria-pressed="false">Recall</button>
+          <button type="button" class="metric-pill" data-algo-metric="f1_score" aria-pressed="false">F1</button>
+          <button type="button" class="metric-pill" data-algo-metric="accuracy" aria-pressed="false">Akurasi</button>
+        </div>
+      </div>
+      <div id="chart-algorithms" class="chart-stage" aria-live="polite"></div>
+    </article>
+
+    <article class="panel chart-panel">
+      <div class="panel-header">
+        <div>
+          <h2>Distribusi Risiko Diabetes per Kelompok Usia</h2>
+          <p class="muted small" id="clinical-chart-subtitle">
+            Rata-rata estimasi risiko (%) per kelompok usia BRFSS dari tabel <code>{{ overview.clinical_stats.source_table }}</code>.
+          </p>
+        </div>
+        <span class="status-tag is-neutral tabular" id="clinical-chart-total">
+          {{ '{:,}'.format(overview.clinical_stats.total_records).replace(',', '.') }} catatan
+        </span>
+      </div>
+      <div id="chart-age-risk" class="chart-stage" aria-live="polite"></div>
+    </article>
+  </section>
+
+  <!-- 4. Live Clinical Inference Workbench -->
+  <section class="panel workbench-panel" id="workbench-section" aria-labelledby="workbench-heading">
+    <div class="panel-header workbench-header">
+      <div>
+        <h2 id="workbench-heading">Uji Coba Inferensi Langsung (Live Clinical Workbench)</h2>
+        <p class="muted small">
+          Simulasikan 15 parameter klinis BRFSS 2015 untuk menguji model aktif secara real-time dan merekam telemetri.
+        </p>
+      </div>
+      <div class="workbench-presets">
+        <button type="button" class="btn btn-ghost btn-sm" id="preset-low-btn">Contoh Profil Rendah</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="preset-high-btn">Contoh Profil Tinggi</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="preset-reset-btn">Reset</button>
+      </div>
+    </div>
+
+    <form id="workbench-form" class="workbench-layout" novalidate>
+      <div class="workbench-inputs">
+        <fieldset class="input-group-box">
+          <legend>Biometrik &amp; Kondisi Umum</legend>
+          <div class="form-grid-3">
+            <div class="field">
+              <label for="wb-sex" class="field-label">Jenis Kelamin</label>
+              <select id="wb-sex" name="Sex">
+                <option value="1">Laki-laki (1)</option>
+                <option value="0">Perempuan (0)</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="wb-age" class="field-label">Kelompok Usia (BRFSS)</label>
+              <select id="wb-age" name="Age">
+                {% for opt in age_options %}
+                  <option value="{{ opt.code }}" {% if opt.code == 7 %}selected{% endif %}>
+                    {{ opt.code }} - {{ opt.label }}
+                  </option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="wb-genhlth" class="field-label">Kesehatan Umum (1-5)</label>
+              <select id="wb-genhlth" name="GenHlth">
+                {% for opt in gen_hlth_options %}
+                  <option value="{{ opt.code }}" {% if opt.code == 3 %}selected{% endif %}>{{ opt.label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="wb-height" class="field-label">Tinggi Badan (cm)</label>
+              <input type="number" id="wb-height" name="height_cm" min="100" max="220" step="0.5" value="168" required>
+            </div>
+
+            <div class="field">
+              <label for="wb-weight" class="field-label">Berat Badan (kg)</label>
+              <input type="number" id="wb-weight" name="weight_kg" min="30" max="250" step="0.5" value="76" required>
+            </div>
+
+            <div class="field">
+              <label for="wb-bmi" class="field-label">BMI Otomatis (kg/m&sup2;)</label>
+              <input type="number" id="wb-bmi" name="BMI" min="6.2" max="250" step="0.1" value="26.9" required>
+            </div>
+
+            <div class="field">
+              <label for="wb-menthlth" class="field-label">Hari Buruk Mental (0-30)</label>
+              <input type="number" id="wb-menthlth" name="MentHlth" min="0" max="30" step="1" value="3" required>
+            </div>
+
+            <div class="field">
+              <label for="wb-physhlth" class="field-label">Hari Buruk Fisik (0-30)</label>
+              <input type="number" id="wb-physhlth" name="PhysHlth" min="0" max="30" step="1" value="4" required>
+            </div>
+
+            <div class="field">
+              <label for="wb-userid" class="field-label">Target User ID (Sinkron)</label>
+              <input type="number" id="wb-userid" name="user_id" min="1" step="1" value="{{ screening_user_id }}">
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="input-group-box">
+          <legend>Faktor Risiko Klinis &amp; Gaya Hidup (Centang jika Ya)</legend>
+          <div class="toggle-grid">
+            <label class="toggle-chip">
+              <input type="checkbox" name="HighBP" id="wb-highbp" checked>
+              <span>Tekanan Darah Tinggi (HighBP)</span>
+            </label>
+            <label class="toggle-chip">
+              <input type="checkbox" name="HighChol" id="wb-highchol" checked>
+              <span>Kolesterol Tinggi (HighChol)</span>
+            </label>
+            <label class="toggle-chip">
+              <input type="checkbox" name="Stroke" id="wb-stroke">
+              <span>Riwayat Stroke</span>
+            </label>
+            <label class="toggle-chip">
+              <input type="checkbox" name="HeartDiseaseorAttack" id="wb-heart">
+              <span>Penyakit Jantung</span>
+            </label>
+            <label class="toggle-chip">
+              <input type="checkbox" name="DiffWalk" id="wb-diffwalk">
+              <span>Sulit Berjalan / Tangga</span>
+            </label>
+            <label class="toggle-chip">
+              <input type="checkbox" name="Smoker" id="wb-smoker">
+              <span>Perokok (&gt;=100 batang)</span>
+            </label>
+            <label class="toggle-chip">
+              <input type="checkbox" name="PhysActivity" id="wb-physact" checked>
+              <span>Aktif Berolahraga (30 hr)</span>
+            </label>
+            <label class="toggle-chip">
+              <input type="checkbox" name="Fruits" id="wb-fruits" checked>
+              <span>Konsumsi Buah Harian</span>
+            </label>
+            <label class="toggle-chip">
+              <input type="checkbox" name="Veggies" id="wb-veggies" checked>
+              <span>Konsumsi Sayur Harian</span>
+            </label>
+          </div>
+        </fieldset>
+
+        <div class="workbench-submit-bar">
+          <label class="check-inline">
+            <input type="checkbox" id="wb-save-mysql" name="save_to_screening" {% if not mysql_sync_ready %}disabled{% endif %}>
+            <span>
+              Simpan juga ke tabel <code>screening_results</code> MySQL
+              {% if not mysql_sync_ready %}<em class="muted">(MySQL offline, hanya rekam telemetri lokal)</em>{% endif %}
+            </span>
+          </label>
+
+          <button
+            type="submit"
+            class="btn btn-primary"
+            id="wb-submit-btn"
+            {% if not overview.model_status.model_ready %}disabled{% endif %}
+          >
+            Jalankan Inferensi Klinis
+          </button>
+        </div>
+      </div>
+
+      <aside class="workbench-output" id="wb-result-panel" aria-live="polite">
+        <div class="wb-empty-state" id="wb-empty">
+          <h3>Hasil Evaluasi Klinis</h3>
+          <p class="muted small">
+            Isi 15 parameter di sebelah kiri lalu tekan <strong>Jalankan Inferensi Klinis</strong>
+            untuk melihat skor risiko diabetes, latensi eksekusi server, dan rekomendasi tindak lanjut.
+          </p>
+        </div>
+
+        <div class="wb-error-state is-hidden" id="wb-error" role="alert"></div>
+
+        <div class="wb-result-body is-hidden" id="wb-result-body">
+          <div class="wb-result-top">
+            <div>
+              <span class="muted small">Kategori Risiko</span>
+              <div class="wb-risk-label" id="wb-res-label">-</div>
+            </div>
+            <div class="wb-risk-score tabular" id="wb-res-score">-</div>
+          </div>
+
+          <dl class="wb-meta-list tabular">
+            <div><dt>Versi Model</dt><dd><code id="wb-res-version">-</code></dd></div>
+            <div><dt>Latensi Server</dt><dd id="wb-res-latency">-</dd></div>
+            <div><dt>BMI &amp; Kategori WHO</dt><dd id="wb-res-bmi">-</dd></div>
+            <div><dt>Status Penyimpanan</dt><dd id="wb-res-sync">-</dd></div>
+          </dl>
+
+          <div class="wb-recs-wrap">
+            <h4>Rekomendasi Klinis Terkait</h4>
+            <ul class="wb-recs-list" id="wb-res-recs"></ul>
+          </div>
+        </div>
+      </aside>
+    </form>
+  </section>
+
+  <!-- 5. Konsol 5 Tab Operasional -->
+  <section class="panel tabs-panel" aria-label="Konsol Operasional Data dan Model">
+    <div class="tab-bar" role="tablist" aria-label="Menu Operasional Konsol">
+      <button
+        type="button"
+        class="tab-btn is-active"
+        role="tab"
+        id="tab-btn-telemetry"
+        aria-selected="true"
+        aria-controls="tab-panel-telemetry"
+        data-tab="telemetry"
+      >
+        Telemetri Prediksi (<span id="count-telemetry" class="tabular">{{ overview.tab_counts.telemetry }}</span>)
+      </button>
+      <button
+        type="button"
+        class="tab-btn"
+        role="tab"
+        id="tab-btn-models"
+        aria-selected="false"
+        aria-controls="tab-panel-models"
+        data-tab="models"
+      >
+        Model Registry (<span id="count-models" class="tabular">{{ overview.tab_counts.models }}</span>)
+      </button>
+      <button
+        type="button"
+        class="tab-btn"
+        role="tab"
+        id="tab-btn-clinical"
+        aria-selected="false"
+        aria-controls="tab-panel-clinical"
+        data-tab="clinical"
+      >
+        Statistik Klinis (<span id="count-clinical" class="tabular">{{ overview.tab_counts.clinical }}</span>)
+      </button>
+      <button
+        type="button"
+        class="tab-btn"
+        role="tab"
+        id="tab-btn-audit"
+        aria-selected="false"
+        aria-controls="tab-panel-audit"
+        data-tab="audit"
+      >
+        Audit Trail (<span id="count-audit" class="tabular">{{ overview.tab_counts.audit }}</span>)
+      </button>
+      <button
+        type="button"
+        class="tab-btn"
+        role="tab"
+        id="tab-btn-datasets"
+        aria-selected="false"
+        aria-controls="tab-panel-datasets"
+        data-tab="datasets"
+      >
+        Dataset Manager (<span id="count-datasets" class="tabular">{{ overview.tab_counts.datasets }}</span>)
+      </button>
+    </div>
+
+    <!-- Tab 1: Telemetri Prediksi -->
+    <div
+      id="tab-panel-telemetry"
+      class="tab-panel"
+      role="tabpanel"
+      aria-labelledby="tab-btn-telemetry"
+    >
+      <div class="toolbar">
+        <div class="toolbar-filters">
+          <div class="field-inline">
+            <label for="filter-telemetry-search" class="sr-only">Cari telemetri</label>
+            <input type="search" id="filter-telemetry-search" placeholder="Cari ringkasan, aktor, versi, IP...">
+          </div>
+          <div class="field-inline">
+            <label for="filter-telemetry-label" class="sr-only">Filter kategori risiko</label>
+            <select id="filter-telemetry-label">
+              <option value="">Semua Risiko</option>
+              <option value="Rendah">Risiko Rendah</option>
+              <option value="Sedang">Risiko Sedang</option>
+              <option value="Tinggi">Risiko Tinggi</option>
+            </select>
+          </div>
+          <div class="field-inline">
+            <label for="filter-telemetry-source" class="sr-only">Filter sumber inferensi</label>
+            <select id="filter-telemetry-source">
+              <option value="">Semua Sumber</option>
+              <option value="workbench">Live Workbench</option>
+              <option value="api_mobile">REST API Mobile</option>
+            </select>
+          </div>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" id="telemetry-reload-btn">Segarkan</button>
+      </div>
+
+      <div id="telemetry-state" class="state-banner is-hidden" role="status"></div>
+
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Waktu (WIB)</th>
+              <th>Sumber &amp; Aktor</th>
+              <th>Ringkasan Parameter Klinis</th>
+              <th>Estimasi Risiko</th>
+              <th>Versi</th>
+              <th>Latensi</th>
+              <th>Client IP</th>
+            </tr>
+          </thead>
+          <tbody id="telemetry-tbody">
+            {% if initial_telemetry['items'] %}
+              {% for row in initial_telemetry['items'] %}
+                <tr>
+                  <td class="tabular muted">{{ row.created_at }}</td>
+                  <td>
+                    <strong>{{ 'Workbench' if row.source == 'workbench' else ('API Mobile' if row.source == 'api_mobile' else row.source) }}</strong>
+                    <div class="small muted">{{ row.actor_name or '-' }}</div>
+                  </td>
+                  <td class="cell-wrap">{{ row.input_summary }}</td>
+                  <td class="tabular">
+                    <span class="risk-badge is-{{ row.risk_label | lower }}">{{ row.risk_label }}</span>
+                    <span class="risk-num">{{ ('%.2f%%' % row.risk_percent) if row.risk_percent is not none else '-' }}</span>
+                  </td>
+                  <td><code>{{ row.model_version }}</code></td>
+                  <td class="tabular">{{ '%.2f ms' % row.latency_ms }}</td>
+                  <td><code>{{ row.client_ip or '-' }}</code></td>
+                </tr>
+              {% endfor %}
+            {% else %}
+              <tr>
+                <td colspan="7" class="empty-cell">
+                  Belum ada catatan telemetri prediksi. Jalankan simulasi pada Live Clinical Workbench atau kirim request ke <code>POST /api/predict</code>.
+                </td>
+              </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Tab 2: Model Registry -->
+    <div
+      id="tab-panel-models"
+      class="tab-panel is-hidden"
+      role="tabpanel"
+      aria-labelledby="tab-btn-models"
+    >
+      <div class="toolbar">
+        <p class="muted small">
+          Daftar versi model GlucoSafe dari artefak terpaket di disk dan hasil benchmark notebook BRFSS 2015.
+          Model berstatus <strong>Artefak Siap</strong> dapat diaktifkan secara langsung.
+        </p>
+        <div id="model-switch-feedback" class="state-banner is-hidden" role="status"></div>
+      </div>
+
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Versi &amp; Algoritma</th>
+              <th>Status</th>
+              <th>ROC-AUC</th>
+              <th>Recall</th>
+              <th>F1-Score</th>
+              <th>Akurasi</th>
+              <th>Ambang Risiko</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="models-tbody">
+            {% for m in overview.models %}
+              <tr>
+                <td>
+                  <div><code>{{ m.version }}</code> <strong>{{ m.algorithm }}</strong></div>
+                  <div class="small muted cell-wrap">{{ m.notes or '-' }}</div>
+                </td>
+                <td>
+                  {% if m.is_active %}
+                    <span class="status-tag is-ok">Aktif Produksi</span>
+                  {% elif m.is_deployable %}
+                    <span class="status-tag is-neutral">Artefak Siap</span>
+                  {% else %}
+                    <span class="status-tag is-muted">Benchmark Evaluasi</span>
+                  {% endif %}
+                </td>
+                <td class="tabular">{{ ('%.2f%%' % (m.roc_auc * 100)) if m.roc_auc is not none else '-' }}</td>
+                <td class="tabular">{{ ('%.2f%%' % (m.recall_score * 100)) if m.recall_score is not none else '-' }}</td>
+                <td class="tabular">{{ ('%.2f%%' % (m.f1_score * 100)) if m.f1_score is not none else '-' }}</td>
+                <td class="tabular">{{ ('%.2f%%' % (m.accuracy * 100)) if m.accuracy is not none else '-' }}</td>
+                <td class="tabular small">Sedang &gt;= {{ m.threshold_medium }}% | Tinggi &gt;= {{ m.threshold_high }}%</td>
+                <td>
+                  {% if m.is_active %}
+                    <span class="small muted">Sedang dipakai</span>
+                  {% elif m.is_deployable %}
+                    <button type="button" class="btn btn-secondary btn-sm activate-model-btn" data-version="{{ m.version }}">
+                      Aktifkan Model
+                    </button>
+                  {% else %}
+                    <span class="small muted">Referensi saja</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Tab 3: Statistik Klinis -->
+    <div
+      id="tab-panel-clinical"
+      class="tab-panel is-hidden"
+      role="tabpanel"
+      aria-labelledby="tab-btn-clinical"
+    >
+      <div class="toolbar">
+        <p class="muted small" id="clinical-source-note">
+          Agregasi klinis dihitung langsung dari tabel <code>{{ overview.clinical_stats.source_table }}</code>
+          (total <strong class="tabular">{{ overview.clinical_stats.total_records }}</strong> data).
+        </p>
+      </div>
+
+      <div class="clinical-split">
+        <div>
+          <h3>Ringkasan per Kategori BMI (WHO)</h3>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Kategori BMI</th>
+                  <th>Jumlah</th>
+                  <th>Rata-rata Risiko</th>
+                  <th>Kasus Risiko Tinggi</th>
+                </tr>
+              </thead>
+              <tbody id="clinical-bmi-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div>
+          <h3>Prevalensi Faktor Risiko Utama</h3>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Faktor Klinis</th>
+                  <th>Terdeteksi</th>
+                  <th>Prevalensi</th>
+                  <th>Proporsi Risiko Tinggi</th>
+                </tr>
+              </thead>
+              <tbody id="clinical-factors-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="clinical-age-section">
+        <h3>Rincian per 13 Kelompok Usia BRFSS 2015</h3>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Kode</th>
+                <th>Rentang Usia</th>
+                <th>Jumlah Skrining</th>
+                <th>Rata-rata BMI</th>
+                <th>Rata-rata Risiko</th>
+                <th>Proporsi Risiko Tinggi</th>
+              </tr>
+            </thead>
+            <tbody id="clinical-age-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 4: Audit Trail -->
+    <div
+      id="tab-panel-audit"
+      class="tab-panel is-hidden"
+      role="tabpanel"
+      aria-labelledby="tab-btn-audit"
+    >
+      <div class="toolbar">
+        <div class="toolbar-filters">
+          <div class="field-inline">
+            <label for="filter-audit-admin" class="sr-only">Filter berdasarkan admin</label>
+            <select id="filter-audit-admin">
+              <option value="">Semua 5 Admin</option>
+              {% for adm in admins_list %}
+                <option value="{{ adm.id }}">{{ adm.full_name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="field-inline">
+            <label for="filter-audit-action" class="sr-only">Filter berdasarkan aksi</label>
+            <select id="filter-audit-action">
+              <option value="">Semua Aksi</option>
+              <option value="LOGIN_SUCCESS">LOGIN_SUCCESS</option>
+              <option value="LOGIN_FAILED">LOGIN_FAILED</option>
+              <option value="LOGOUT">LOGOUT</option>
+              <option value="LIVE_PREDICT">LIVE_PREDICT</option>
+              <option value="MODEL_SWITCH">MODEL_SWITCH</option>
+              <option value="BATCH_UPLOAD">BATCH_UPLOAD</option>
+              <option value="PASSWORD_CHANGE">PASSWORD_CHANGE</option>
+            </select>
+          </div>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" id="audit-reload-btn">Segarkan</button>
+      </div>
+
+      <div id="audit-state" class="state-banner is-hidden" role="status"></div>
+
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Waktu (WIB)</th>
+              <th>Administrator</th>
+              <th>Aksi</th>
+              <th>Target</th>
+              <th>Detail</th>
+              <th>Status</th>
+              <th>Client IP</th>
+            </tr>
+          </thead>
+          <tbody id="audit-tbody">
+            {% if initial_audit['items'] %}
+              {% for row in initial_audit['items'] %}
+                <tr>
+                  <td class="tabular muted">{{ row.created_at }}</td>
+                  <td><strong>{{ row.admin_name }}</strong></td>
+                  <td><code>{{ row.action }}</code></td>
+                  <td><code>{{ row.target or '-' }}</code></td>
+                  <td class="cell-wrap">{{ row.detail or '-' }}</td>
+                  <td>
+                    <span class="status-tag {% if row.status == 'SUCCESS' %}is-ok{% else %}is-danger{% endif %}">
+                      {{ row.status }}
+                    </span>
+                  </td>
+                  <td><code>{{ row.client_ip or '-' }}</code></td>
+                </tr>
+              {% endfor %}
+            {% else %}
+              <tr>
+                <td colspan="7" class="empty-cell">Belum ada catatan aktivitas di Audit Trail.</td>
+              </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Tab 5: Dataset Manager -->
+    <div
+      id="tab-panel-datasets"
+      class="tab-panel is-hidden"
+      role="tabpanel"
+      aria-labelledby="tab-btn-datasets"
+    >
+      <div class="dataset-upload-box">
+        <div class="dataset-upload-head">
+          <div>
+            <h3>Pengolahan Dataset CSV Batch (hingga {{ max_rows_display }} baris)</h3>
+            <p class="muted small">
+              Unggah berkas CSV berformat 15 fitur BRFSS 2015 untuk inferensi vektorisasi massal,
+              ekspor hasil, dan sinkronisasi opsional ke tabel <code>screening_results</code> aplikasi mobile.
+            </p>
+          </div>
+          <a href="{{ url_for('pages.sample_csv') }}" class="btn btn-secondary btn-sm">
+            Unduh Contoh CSV
+          </a>
+        </div>
+
+        <form
+          id="dataset-upload-form"
+          method="post"
+          action="{{ url_for('admin.process_dataset') }}"
+          enctype="multipart/form-data"
+          class="dataset-form"
+        >
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+          <label for="csv_file" class="drop-zone-label">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 16V4"></path>
+              <path d="m7 9 5-5 5 5"></path>
+              <path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"></path>
+            </svg>
+            <span class="drop-title">Pilih Berkas CSV Dataset</span>
+            <span id="selected-file" class="selected-file" aria-live="polite">Belum ada berkas dipilih</span>
+            <input type="file" id="csv_file" name="csv_file" accept=".csv,text/csv" required>
+          </label>
+
+          <div class="dataset-form-footer">
+            <label class="check-inline">
+              <input
+                type="checkbox"
+                name="save_to_db"
+                value="1"
+                {% if mysql_sync_ready %}checked{% else %}disabled{% endif %}
+              >
+              <span>
+                Simpan hasil valid ke MySQL <code>screening_results</code>
+                {% if not mysql_sync_ready %}<em class="muted">(MySQL tidak terhubung)</em>{% endif %}
+              </span>
+            </label>
+
+            <button
+              type="submit"
+              class="btn btn-primary"
+              id="dataset-submit-btn"
+              {% if not overview.model_status.model_ready %}disabled{% endif %}
+            >
+              Proses &amp; Analisis CSV
+            </button>
+          </div>
+        </form>
+
+        <div id="dataset-feedback" class="state-banner is-hidden" role="status"></div>
+
+        <div id="dataset-latest-result" class="{% if not latest_batch %}is-hidden{% endif %} batch-report">
+          {% if latest_batch %}
+            <div class="batch-report-head">
+              <div>
+                <h4>Hasil Pengolahan Terbaru: {{ latest_batch.filename }}</h4>
+                <p class="small muted tabular">
+                  Total {{ latest_batch.total_rows }} baris | Valid {{ latest_batch.valid_count }} |
+                  Tidak Valid {{ latest_batch.invalid_count }} | Tersimpan DB {{ latest_batch.saved_to_db_count }}
+                </p>
+              </div>
+              <a href="{{ url_for('pages.download_csv', token=batch_token) }}" class="btn btn-primary btn-sm">
+                Unduh CSV Hasil
+              </a>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="dataset-history-wrap">
+        <h3>Riwayat Batch Dataset Terproses</h3>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Waktu (WIB)</th>
+                <th>Nama Berkas</th>
+                <th>Admin</th>
+                <th>Total / Valid / Invalid</th>
+                <th>Tersimpan DB</th>
+                <th>Model</th>
+                <th>Durasi</th>
+                <th>Unduh</th>
+              </tr>
+            </thead>
+            <tbody id="datasets-tbody">
+              {% if initial_datasets['items'] %}
+                {% for b in initial_datasets['items'] %}
+                  <tr>
+                    <td class="tabular muted">{{ b.created_at }}</td>
+                    <td><strong>{{ b.filename }}</strong></td>
+                    <td>{{ b.admin_name }}</td>
+                    <td class="tabular">{{ b.total_rows }} / {{ b.valid_count }} / {{ b.invalid_count }}</td>
+                    <td class="tabular">{{ b.saved_to_db_count }}</td>
+                    <td><code>{{ b.model_version or '-' }}</code></td>
+                    <td class="tabular">{{ '%.1f ms' % b.duration_ms }}</td>
+                    <td>
+                      {% if b.download_available and b.result_token %}
+                        <a href="{{ url_for('pages.download_csv', token=b.result_token) }}" class="btn btn-secondary btn-sm">
+                          Unduh CSV
+                        </a>
+                      {% else %}
+                        <span class="small muted">Kedaluwarsa</span>
+                      {% endif %}
+                    </td>
+                  </tr>
+                {% endfor %}
+              {% else %}
+                <tr>
+                  <td colspan="8" class="empty-cell">
+                    Belum ada riwayat pemrosesan CSV. Unggah dataset atau gunakan tombol <strong>Unduh Contoh CSV</strong> untuk mencoba.
+                  </td>
+                </tr>
+              {% endif %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Modal Ubah Kata Sandi Admin -->
+  <div
+    id="password-modal"
+    class="modal-backdrop is-hidden"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="password-modal-title"
+  >
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="password-modal-title">Ubah Kata Sandi Administrator</h2>
+        <button type="button" class="icon-btn" id="close-password-modal-btn" aria-label="Tutup dialog ubah kata sandi">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+
+      <form id="password-change-form" class="modal-form" novalidate>
+        <div class="field">
+          <label for="pwd-current" class="field-label">Kata Sandi Saat Ini</label>
+          <input type="password" id="pwd-current" name="current_password" autocomplete="current-password" required>
+        </div>
+        <div class="field">
+          <label for="pwd-new" class="field-label">Kata Sandi Baru (minimal 8 karakter)</label>
+          <input type="password" id="pwd-new" name="new_password" autocomplete="new-password" minlength="8" required>
+        </div>
+        <div class="field">
+          <label for="pwd-confirm" class="field-label">Konfirmasi Kata Sandi Baru</label>
+          <input type="password" id="pwd-confirm" name="confirm_password" autocomplete="new-password" minlength="8" required>
+        </div>
+
+        <div id="password-feedback" class="state-banner is-hidden" role="status"></div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" id="cancel-password-modal-btn">Batal</button>
+          <button type="submit" class="btn btn-primary" id="save-password-btn">Simpan Kata Sandi Baru</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,15 +1,14 @@
 {% extends "base.html" %}
-{% block title %}Kesalahan Server &mdash; GlucoSafe{% endblock %}
+{% block title %}Kesalahan Server | GlucoSafe Admin{% endblock %}
 {% block content %}
-<div class="error-page">
-  <p class="eyebrow">Kode 500</p>
-  <h1>Terjadi Kesalahan</h1>
-  <p class="lead">
-    Server tidak dapat memproses permintaan Anda saat ini. Silakan coba lagi
-    beberapa saat lagi.
-  </p>
-  <div class="hero-actions">
-    <a href="{{ url_for('pages.home') }}" class="button button-primary">Kembali ke Beranda</a>
+<section class="error-page">
+  <p class="kicker">Kode 500</p>
+  <h1>Terjadi Kesalahan Server</h1>
+  <p class="subtitle">Server tidak dapat memproses permintaan Anda saat ini. Silakan coba kembali beberapa saat lagi.</p>
+  <div class="error-actions">
+    <a href="{{ url_for('admin.dashboard') if current_admin else url_for('admin.login') }}" class="btn btn-primary">
+      {{ 'Kembali ke Dashboard' if current_admin else 'Ke Halaman Login' }}
+    </a>
   </div>
-</div>
+</section>
 {% endblock %}
