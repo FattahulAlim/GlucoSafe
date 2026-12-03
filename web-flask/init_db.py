@@ -1,4 +1,4 @@
-"""Script inisialisasi skema database MySQL GlucoSafe."""
+"""Script inisialisasi skema database MySQL dan seed 5 admin GlucoSafe."""
 
 import os
 import sys
@@ -37,12 +37,9 @@ def init_database():
     with open(SQL_PATH, "r", encoding="utf-8") as f:
         sql_content = f.read()
 
-    # Eksekusi per query
     with conn.cursor() as cur:
-        # Pisah statement berdasarkan delimiter titik koma
         statements = [stmt.strip() for stmt in sql_content.split(";") if stmt.strip()]
         for stmt in statements:
-            # Lewati komentar murni
             lines = [l for l in stmt.splitlines() if not l.strip().startswith("--")]
             cleaned_stmt = "\n".join(lines).strip()
             if cleaned_stmt:
@@ -53,27 +50,29 @@ def init_database():
 
     conn.close()
 
-    # Verifikasi tabel
-    conn_db = pymysql.connect(
-        host=DB_HOST,
-        port=DB_PORT,
-        user=DB_USER,
-        password=DB_PASSWORD,
-        database=DB_NAME,
-        charset="utf8mb4",
+    # Seed 5 admin & 5 model registry melalui TelemetryStore
+    sys.path.insert(0, str(BASE_DIR))
+    from glucosafe.telemetry_store import TelemetryStore
+
+    store = TelemetryStore(
+        {
+            "DB_HOST": DB_HOST,
+            "DB_PORT": DB_PORT,
+            "DB_USER": DB_USER,
+            "DB_PASSWORD": DB_PASSWORD,
+            "DB_NAME": DB_NAME,
+            "DB_SSL_CA": os.environ.get("DB_SSL_CA"),
+            "DB_SSL_DISABLED": os.environ.get("DB_SSL_DISABLED", "1"),
+            "ADMIN_DEFAULT_PASSWORD": os.environ.get("ADMIN_DEFAULT_PASSWORD"),
+        },
+        base_dir=BASE_DIR,
     )
-    with conn_db.cursor() as cur:
-        cur.execute("SHOW TABLES;")
-        tables = [row[0] for row in cur.fetchall()]
-        print(f"Database '{DB_NAME}' berhasil diinisialisasi!")
-        print(f"Tabel yang tersedia: {', '.join(tables)}")
-
-        for table in tables:
-            cur.execute(f"SELECT COUNT(*) FROM `{table}`;")
-            count = cur.fetchone()[0]
-            print(f" - {table}: {count} baris")
-
-    conn_db.close()
+    summary = store.get_schema_summary()
+    print(f"Database '{DB_NAME}' ({summary['engine_label']}) berhasil diinisialisasi!")
+    print(f"Tabel tersedia ({summary['table_count']}): {', '.join(summary['tables'])}")
+    print(f"Admin aktif terdaftar: {summary['active_admins_count']} akun")
+    for adm in store.list_admins():
+        print(f" - {adm['full_name']} ({adm['username']} / {adm['email']})")
 
 
 if __name__ == "__main__":

@@ -1,16 +1,16 @@
-"""Blueprint API JSON untuk GlucoSafe.
+"""Blueprint API JSON publik untuk GlucoSafe (dipakai backend Node.js & Flutter).
 
-Sesuai PRD_GlucoSafe.md v1.3:
-- GET  /api/health  -> Mengembalikan status layanan, model_ready, dan versi model bila tersedia.
-- POST /api/predict -> Menerima input JSON (features), validasi, preprocessing, model ML,
-                      dan mengembalikan hasil JSON.
-                      200 berhasil, 400 input tidak valid, 415 format bukan JSON,
-                      503 model belum siap, 500 kegagalan internal.
+Kontrak PRD v1.3 tetap dipertahankan 100%:
+- GET  /api/health  -> Mengembalikan status layanan, model_ready, dan versi model.
+- POST /api/predict -> Validasi 15 fitur, jalankan model ML, catat telemetri ke
+                       prediction_logs (fail-safe), dan kembalikan hasil JSON.
 """
 
 import logging
 from flask import Blueprint, current_app, jsonify, request
 
+from ..auth import get_client_ip
+from ..clinical import format_input_summary
 from ..features import FEATURE_COLUMNS, validate_features
 
 api_bp = Blueprint("api", __name__)
@@ -37,8 +37,7 @@ def health():
 
 @api_bp.route("/predict", methods=["POST"])
 def predict():
-    """Endpoint inferensi prediksi diabetes."""
-    # PRD v1.3: status 415 jika format bukan JSON
+    """Endpoint inferensi prediksi risiko diabetes untuk backend Node.js / mobile."""
     if not request.is_json:
         return jsonify(
             success=False,
@@ -58,7 +57,6 @@ def predict():
             },
         ), 400
 
-    # PRD v1.3: Request prediksi menggunakan objek features
     if "features" not in payload:
         return jsonify(
             success=False,
@@ -70,7 +68,7 @@ def predict():
 
     raw_features = payload["features"]
     cleaned_features, field_errors = validate_features(raw_features)
-    if field_errors:
+    if field_errors or cleaned_features is None:
         return jsonify(
             success=False,
             error={
@@ -103,7 +101,25 @@ def predict():
             },
         ), 500
 
-    # Format respons PRD v1.3: prediction, model_version, score (opsional)
+    # Catat telemetri inferensi API secara fail-safe (tidak boleh menggagalkan respons mobile)
+    store = current_app.extensions.get("telemetry_store")
+    if store is not None:
+        try:
+            store.log_prediction(
+                source="api_mobile",
+                actor_name="REST API Mobile",
+                model_version=pred_result.model_version,
+                algorithm=pred_result.algorithm,
+                risk_percent=pred_result.risk_percent,
+                risk_label=pred_result.risk_label,
+                features=cleaned_features,
+                input_summary=format_input_summary(cleaned_features),
+                latency_ms=pred_result.latency_ms,
+                client_ip=get_client_ip(),
+            )
+        except Exception as exc:
+            logger.warning("Gagal mencatat telemetri /api/predict: %s", exc)
+
     response_body = {
         "success": True,
         "prediction": pred_result.risk_label,

@@ -1,29 +1,94 @@
 <!doctype html>
-<html lang="id">
+<html lang="id" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}GlucoSafe &mdash; Pengolahan Dataset ML{% endblock %}</title>
+  <title>{% block title %}Konsol Telemetri ML | GlucoSafe Admin{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="{{ url_for('static', filename='js/theme.js') }}" defer></script>
+  {% block extra_scripts %}{% endblock %}
 </head>
-<body>
+<body class="{% block body_class %}{% endblock %}">
+  <a class="skip-link" href="#main-content">Lewati ke konten utama</a>
+
   <header class="site-header">
     <div class="container header-inner">
-      <a class="brand" href="{{ url_for('pages.home') }}">
-        <span class="brand-mark" aria-hidden="true">G</span>
-        <span class="brand-name">GlucoSafe <small class="brand-sub">Dataset &amp; Model Pipeline</small></span>
+      <a class="brand" href="{{ url_for('admin.dashboard') if current_admin else url_for('admin.login') }}">
+        <img
+          src="{{ url_for('static', filename='img/logo.png') }}"
+          alt="Logo GlucoSafe"
+          width="36"
+          height="36"
+          class="brand-logo"
+          fetchpriority="high"
+        >
+        <span class="brand-text">
+          <span class="brand-name">GlucoSafe</span>
+          <span class="brand-sub">Konsol Telemetri &amp; Model ML</span>
+        </span>
       </a>
-      <span class="status-pill {% if model_status.model_ready %}is-ready{% else %}is-warning{% endif %}">
-        <span class="status-dot" aria-hidden="true"></span>
-        {{ 'Model Siap' if model_status.model_ready else 'Model Belum Siap' }}
-      </span>
+
+      <nav class="header-controls" aria-label="Kontrol Konsol">
+        {% if current_admin %}
+          <span class="status-tag {% if model_status.model_ready %}is-ok{% else %}is-warn{% endif %}" id="header-model-badge">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="header-model-label">
+              {% if model_status.model_ready %}
+                Model {{ model_status.version }}
+              {% else %}
+                Model Belum Siap
+              {% endif %}
+            </span>
+          </span>
+
+          <span class="status-tag {% if storage_status.is_mysql %}is-ok{% else %}is-neutral{% endif %}" id="header-db-badge" title="{{ storage_status.label }}">
+            {{ 'MySQL' if storage_status.is_mysql else 'SQLite Dev' }}
+          </span>
+        {% endif %}
+
+        <button
+          type="button"
+          class="icon-btn theme-toggle"
+          id="theme-toggle-btn"
+          aria-label="Ganti mode tampilan terang atau gelap"
+          aria-pressed="false"
+        >
+          <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+          <span class="theme-toggle-text" id="theme-toggle-label">Gelap</span>
+        </button>
+
+        {% if current_admin %}
+          <div class="admin-chip">
+            <span class="admin-avatar" aria-hidden="true">{{ current_admin_initials }}</span>
+            <span class="admin-meta">
+              <span class="admin-name">{{ current_admin.full_name }}</span>
+              <span class="admin-handle">@{{ current_admin.username }}</span>
+            </span>
+          </div>
+
+          <button type="button" class="btn btn-ghost btn-sm" id="open-password-modal-btn">
+            Ubah Sandi
+          </button>
+
+          <form method="post" action="{{ url_for('admin.logout') }}" class="inline-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button type="submit" class="btn btn-outline-danger btn-sm">Keluar</button>
+          </form>
+        {% endif %}
+      </nav>
     </div>
   </header>
 
-  <main class="container page">
+  <main id="main-content" class="container page">
     {% with messages = get_flashed_messages(with_categories=true) %}
       {% if messages %}
-        <div class="flash-stack">
+        <div class="flash-stack" aria-live="polite">
           {% for category, message in messages %}
             <div class="alert alert-{{ category }}" role="status">{{ message }}</div>
           {% endfor %}
@@ -36,8 +101,8 @@
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <p>GlucoSafe &bull; Pengolahan Dataset CSV, Batch Inference &amp; Sinkronisasi ke Database Aplikasi Mobile.</p>
-      <p class="muted">BRFSS 2015 Features &bull; MySQL Sync &bull; Scalable up to 500k rows.</p>
+      <p>GlucoSafe Clinical ML Operations | Portal Terbatas 5 Administrator Tim PBL.</p>
+      <p class="muted">Standar 15 Fitur BRFSS 2015 | API Mobile Kompatibel: <code>/api/health</code> &amp; <code>/api/predict</code></p>
     </div>
   </footer>
 </body>
