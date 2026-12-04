@@ -7,19 +7,23 @@
     "item": [
         {
             "name": "01 - Health & Auth",
-            "description": "Diisi Orang 1: Health check, Register, Login (set access_token)."
+            "description": "Diisi Orang 1: Health check, Register, Login (set access_token).",
+            "item": []
         },
         {
             "name": "02 - User Profile",
-            "description": "Diisi Orang 1: GET/PUT /api/users/me dan endpoint profil terkait."
+            "description": "Diisi Orang 1: GET/PUT /api/users/me dan endpoint profil terkait.",
+            "item": []
         },
         {
             "name": "03 - Screening & Recommendations",
-            "description": "Diisi Orang 2: Predict, Submit (set created_screening_id), History, Detail, Recommendations."
+            "description": "Diisi Orang 2: Predict, Submit (set created_screening_id), History, Detail, Recommendations.",
+            "item": []
         },
         {
             "name": "04 - Negative & Security Cases",
-            "description": "Gabungan Orang 1 (401, rate limit 429) & Orang 2 (404, validasi 400, BOLA/IDOR)."
+            "description": "Gabungan Orang 1 (401, rate limit 429) & Orang 2 (404, validasi 400, BOLA/IDOR).",
+            "item": []
         }
     ]
 }

@@ -146,3 +146,31 @@ def test_fixed_user_id_extraction():
     assert _extract_user_id({"UserId": 7}, default_user_id=None) == 7
     assert _extract_user_id({}, default_user_id=5) == 5
     assert _extract_user_id({}, default_user_id=None) is None
+
+
+def test_api_predict_requires_json_content_type(client):
+    res = client.post("/api/predict", data="bukan-json", content_type="text/plain")
+    assert res.status_code == 415
+    body = res.get_json()
+    assert body["success"] is False
+    assert body["error"]["code"] == "UNSUPPORTED_MEDIA_TYPE"
+
+
+def test_api_predict_missing_features_returns_400(client):
+    res = client.post("/api/predict", json={"foo": "bar"})
+    assert res.status_code == 400
+    body = res.get_json()
+    assert body["success"] is False
+    assert body["error"]["code"] == "MISSING_FEATURES"
+
+
+def test_api_predict_invalid_features_returns_400(client):
+    res = client.post(
+        "/api/predict",
+        json={"features": {"HighBP": 99, "BMI": -5}},
+    )
+    assert res.status_code == 400
+    body = res.get_json()
+    assert body["success"] is False
+    assert body["error"]["code"] == "VALIDATION_ERROR"
+    assert "fields" in body["error"]
