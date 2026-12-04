@@ -1,0 +1,25 @@
+{
+    "info": {
+        "name": "GlucoSafe API",
+        "description": "Automated API Testing Suite untuk backend GlucoSafe.",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    },
+    "item": [
+        {
+            "name": "01 - Health & Auth",
+            "description": "Diisi Orang 1: Health check, Register, Login (set access_token)."
+        },
+        {
+            "name": "02 - User Profile",
+            "description": "Diisi Orang 1: GET/PUT /api/users/me dan endpoint profil terkait."
+        },
+        {
+            "name": "03 - Screening & Recommendations",
+            "description": "Diisi Orang 2: Predict, Submit (set created_screening_id), History, Detail, Recommendations."
+        },
+        {
+            "name": "04 - Negative & Security Cases",
+            "description": "Gabungan Orang 1 (401, rate limit 429) & Orang 2 (404, validasi 400, BOLA/IDOR)."
+        }
+    ]
+}
