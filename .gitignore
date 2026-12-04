@@ -28,3 +28,5 @@ web-flask/model/artifacts_backup_*/
 **/*.jks
 **/*.keystore
 
+# Automated API Test Reports
+reports/
