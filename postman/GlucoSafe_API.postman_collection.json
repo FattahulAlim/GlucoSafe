@@ -18,12 +18,812 @@
         {
             "name": "03 - Screening & Recommendations",
             "description": "Diisi Orang 2: Predict, Submit (set created_screening_id), History, Detail, Recommendations.",
-            "item": []
+            "item": [
+                {
+                    "name": "POST Predict Skrining",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{access_token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"sex\": 1,\n  \"age\": 5,\n  \"height_cm\": 170,\n  \"weight_kg\": 70,\n  \"high_bp\": 0,\n  \"high_chol\": 0,\n  \"stroke\": 0,\n  \"heart_disease\": 0,\n  \"diff_walk\": 0,\n  \"smoker\": 0,\n  \"phys_activity\": 1,\n  \"fruits\": 1,\n  \"veggies\": 1,\n  \"gen_hlth\": 2,\n  \"ment_hlth\": 0,\n  \"phys_hlth\": 0\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/screenings/predict",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "screenings",
+                                "predict"
+                            ]
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "prerequest",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.variables.set('expected_status', 200);"
+                                ]
+                            }
+                        },
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.variables.set('expected_status', 200);",
+                                    "pm.test('Status code sesuai', function () { pm.response.to.have.status(Number(pm.variables.get('expected_status'))); });",
+                                    "pm.test('Response time < 500ms', function () { pm.expect(pm.response.responseTime).to.be.below(500); });",
+                                    "pm.test('Content-Type application/json', function () { pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'); });",
+                                    "pm.test('Validasi JSON schema', function () { pm.response.to.have.jsonSchema({ type: 'object', required: ['success', 'message'], properties: { success: { type: 'boolean' }, message: { type: 'string' }, data: { type: 'object' } } }); });",
+                                    "pm.test('Integritas data dan password tidak bocor', function () { const body = pm.response.json(); const text = JSON.stringify(body); pm.expect(text.toLowerCase()).not.to.include('password'); const password = pm.environment.get('test_password'); if (password) pm.expect(text).not.to.include(password); });"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "POST Predict Skrining - Input Tidak Valid",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{access_token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"sex\": 99\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/screenings/predict",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "screenings",
+                                "predict"
+                            ]
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "prerequest",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.variables.set('expected_status', 400);"
+                                ]
+                            }
+                        },
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.variables.set('expected_status', 400);",
+                                    "pm.test('Status code sesuai', function () { pm.response.to.have.status(Number(pm.variables.get('expected_status'))); });",
+                                    "pm.test('Response time < 500ms', function () { pm.expect(pm.response.responseTime).to.be.below(500); });",
+                                    "pm.test('Content-Type application/json', function () { pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'); });",
+                                    "pm.test('Validasi JSON schema', function () { pm.response.to.have.jsonSchema({ type: 'object', required: ['success', 'message'], properties: { success: { type: 'boolean' }, message: { type: 'string' }, data: { type: 'object' } } }); });",
+                                    "pm.test('Integritas data dan password tidak bocor', function () { const body = pm.response.json(); const text = JSON.stringify(body); pm.expect(text.toLowerCase()).not.to.include('password'); const password = pm.environment.get('test_password'); if (password) pm.expect(text).not.to.include(password); });"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "POST Submit Skrining",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{access_token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"sex\": 1,\n  \"age\": 5,\n  \"height_cm\": 170,\n  \"weight_kg\": 70,\n  \"high_bp\": 0,\n  \"high_chol\": 0,\n  \"stroke\": 0,\n  \"heart_disease\": 0,\n  \"diff_walk\": 0,\n  \"smoker\": 0,\n  \"phys_activity\": 1,\n  \"fruits\": 1,\n  \"veggies\": 1,\n  \"gen_hlth\": 2,\n  \"ment_hlth\": 0,\n  \"phys_hlth\": 0,\n  \"risk_percent\": 42.5,\n  \"risk_label\": \"Sedang\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/screenings",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "screenings"
+                            ]
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "prerequest",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.variables.set('expected_status', 201);"
+                                ]
+                            }
+                        },
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status code sesuai', function () { pm.response.to.have.status(Number(pm.variables.get('expected_status'))); });",
+                                    "pm.test('Response time < 500ms', function () { pm.expect(pm.response.responseTime).to.be.below(500); });",
+                                    "pm.test('Content-Type application/json', function () { pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'); });",
+                                    "pm.test('Validasi JSON schema', function () { pm.response.to.have.jsonSchema({ type: 'object', required: ['success', 'message'], properties: { success: { type: 'boolean' }, message: { type: 'string' }, data: { type: 'object' } } }); });",
+                                    "pm.test('Simpan ID skrining ke environment', function () { const body = pm.response.json(); if (body.success && body.data && body.data.id) { pm.environment.set('created_screening_id', body.data.id); } });"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "GET Riwayat Skrining",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{access_token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/api/screenings/history",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "screenings",
+                                "history"
+                            ]
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "prerequest",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.variables.set('expected_status', 200);"
+                                ]
+                            }
+                        },
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.variables.set('expected_status', 200);",
+                                    "pm.test('Status code sesuai', function () { pm.response.to.have.status(Number(pm.variables.get('expected_status'))); });",
+                                    "pm.test('Response time < 500ms', function () { pm.expect(pm.response.responseTime).to.be.below(500); });",
+                                    "pm.test('Content-Type application/json', function () { pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'); });",
+                                    "pm.test('Validasi JSON schema', function () { pm.response.to.have.jsonSchema({ type: 'object', required: ['success', 'message'], properties: { success: { type: 'boolean' }, message: { type: 'string' }, data: { type: 'object' } } }); });",
+                                    "pm.test('Integritas data dan password tidak bocor', function () { const body = pm.response.json(); const text = JSON.stringify(body); pm.expect(text.toLowerCase()).not.to.include('password'); const password = pm.environment.get('test_password'); if (password) pm.expect(text).not.to.include(password); });"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "GET Detail Skrining",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{access_token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/api/screenings/{{created_screening_id}}",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "screenings",
+                                "{{created_screening_id}}"
+                            ]
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "prerequest",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.variables.set('expected_status', 200);"
+                                ]
+                            }
+                        },
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.variables.set('expected_status', 200);",
+                                    "pm.test('Status code sesuai', function () { pm.response.to.have.status(Number(pm.variables.get('expected_status'))); });",
+                                    "pm.test('Response time < 500ms', function () { pm.expect(pm.response.responseTime).to.be.below(500); });",
+                                    "pm.test('Content-Type application/json', function () { pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'); });",
+                                    "pm.test('Validasi JSON schema', function () { pm.response.to.have.jsonSchema({ type: 'object', required: ['success', 'message'], properties: { success: { type: 'boolean' }, message: { type: 'string' }, data: { type: 'object' } } }); });",
+                                    "pm.test('Integritas data dan password tidak bocor', function () { const body = pm.response.json(); const text = JSON.stringify(body); pm.expect(text.toLowerCase()).not.to.include('password'); const password = pm.environment.get('test_password'); if (password) pm.expect(text).not.to.include(password); });"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "GET Rekomendasi Skrining",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{access_token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/api/screenings/{{created_screening_id}}/recommendations",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "screenings",
+                                "{{created_screening_id}}",
+                                "recommendations"
+                            ]
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "prerequest",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.variables.set('expected_status', 200);"
+                                ]
+                            }
+                        },
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.variables.set('expected_status', 200);",
+                                    "pm.test('Status code sesuai', function () { pm.response.to.have.status(Number(pm.variables.get('expected_status'))); });",
+                                    "pm.test('Response time < 500ms', function () { pm.expect(pm.response.responseTime).to.be.below(500); });",
+                                    "pm.test('Content-Type application/json', function () { pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'); });",
+                                    "pm.test('Validasi JSON schema', function () { pm.response.to.have.jsonSchema({ type: 'object', required: ['success', 'message'], properties: { success: { type: 'boolean' }, message: { type: 'string' }, data: { type: 'object' } } }); });",
+                                    "pm.test('Integritas data dan password tidak bocor', function () { const body = pm.response.json(); const text = JSON.stringify(body); pm.expect(text.toLowerCase()).not.to.include('password'); const password = pm.environment.get('test_password'); if (password) pm.expect(text).not.to.include(password); });"
+                                ]
+                            }
+                        }
+                    ]
+                }
+            ]
         },
         {
             "name": "04 - Negative & Security Cases",
             "description": "Gabungan Orang 1 (401, rate limit 429) & Orang 2 (404, validasi 400, BOLA/IDOR).",
-            "item": []
+            "item": [
+                {
+                    "name": "GET My Profile tanpa Token (401)",
+                    "request": {
+                        "auth": {
+                            "type": "noauth"
+                        },
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/api/users/me",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "users",
+                                "me"
+                            ]
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "prerequest",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.variables.set('expected_status', 401);"
+                                ]
+                            }
+                        },
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.variables.set('expected_status', 401);",
+                                    "pm.test('Status code sesuai', function () { pm.response.to.have.status(Number(pm.variables.get('expected_status'))); });",
+                                    "pm.test('Response time < 500ms', function () { pm.expect(pm.response.responseTime).to.be.below(500); });",
+                                    "pm.test('Content-Type application/json', function () { pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'); });",
+                                    "pm.test('Validasi JSON schema', function () { pm.response.to.have.jsonSchema({ type: 'object', required: ['success', 'message'], properties: { success: { type: 'boolean' }, message: { type: 'string' }, data: { type: 'object' } } }); });",
+                                    "pm.test('Integritas data dan password tidak bocor', function () { const body = pm.response.json(); const text = JSON.stringify(body); pm.expect(text.toLowerCase()).not.to.include('password'); const password = pm.environment.get('test_password'); if (password) pm.expect(text).not.to.include(password); });"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "GET My Profile dengan Token Palsu (401)",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "abc.def.ghi",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/api/users/me",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "users",
+                                "me"
+                            ]
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "prerequest",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.variables.set('expected_status', 401);"
+                                ]
+                            }
+                        },
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.variables.set('expected_status', 401);",
+                                    "pm.test('Status code sesuai', function () { pm.response.to.have.status(Number(pm.variables.get('expected_status'))); });",
+                                    "pm.test('Response time < 500ms', function () { pm.expect(pm.response.responseTime).to.be.below(500); });",
+                                    "pm.test('Content-Type application/json', function () { pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'); });",
+                                    "pm.test('Validasi JSON schema', function () { pm.response.to.have.jsonSchema({ type: 'object', required: ['success', 'message'], properties: { success: { type: 'boolean' }, message: { type: 'string' }, data: { type: 'object' } } }); });",
+                                    "pm.test('Integritas data dan password tidak bocor', function () { const body = pm.response.json(); const text = JSON.stringify(body); pm.expect(text.toLowerCase()).not.to.include('password'); const password = pm.environment.get('test_password'); if (password) pm.expect(text).not.to.include(password); });"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "POST Login Password Salah (401)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"email\": \"{{test_email}}\",\n  \"password\": \"WrongPassword!\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/auth/login",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "auth",
+                                "login"
+                            ]
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "prerequest",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.variables.set('expected_status', 401);"
+                                ]
+                            }
+                        },
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.variables.set('expected_status', 401);",
+                                    "pm.test('Status code sesuai', function () { pm.response.to.have.status(Number(pm.variables.get('expected_status'))); });",
+                                    "pm.test('Response time < 500ms', function () { pm.expect(pm.response.responseTime).to.be.below(500); });",
+                                    "pm.test('Content-Type application/json', function () { pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'); });",
+                                    "pm.test('Validasi JSON schema', function () { pm.response.to.have.jsonSchema({ type: 'object', required: ['success', 'message'], properties: { success: { type: 'boolean' }, message: { type: 'string' }, data: { type: 'object' } } }); });",
+                                    "pm.test('Integritas data dan password tidak bocor', function () { const body = pm.response.json(); const text = JSON.stringify(body); pm.expect(text.toLowerCase()).not.to.include('password'); const password = pm.environment.get('test_password'); if (password) pm.expect(text).not.to.include(password); });"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "POST Login Rate Limit Terlampaui (429)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"email\": \"{{test_email}}\",\n  \"password\": \"WrongPassword!\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/auth/login",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "auth",
+                                "login"
+                            ]
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "prerequest",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.variables.set('expected_status', 429);"
+                                ]
+                            }
+                        },
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.variables.set('expected_status', 429);",
+                                    "pm.test('Status code sesuai', function () { pm.response.to.have.status(Number(pm.variables.get('expected_status'))); });",
+                                    "pm.test('Response time < 500ms', function () { pm.expect(pm.response.responseTime).to.be.below(500); });",
+                                    "pm.test('Content-Type application/json', function () { pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'); });",
+                                    "pm.test('Validasi JSON schema', function () { pm.response.to.have.jsonSchema({ type: 'object', required: ['success', 'message'], properties: { success: { type: 'boolean' }, message: { type: 'string' }, data: { type: 'object' } } }); });",
+                                    "pm.test('Integritas data dan password tidak bocor', function () { const body = pm.response.json(); const text = JSON.stringify(body); pm.expect(text.toLowerCase()).not.to.include('password'); const password = pm.environment.get('test_password'); if (password) pm.expect(text).not.to.include(password); });"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "GET Detail Skrining Tidak Ditemukan (404)",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{access_token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/api/screenings/999999",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "screenings",
+                                "999999"
+                            ]
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "prerequest",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.variables.set('expected_status', 404);"
+                                ]
+                            }
+                        },
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.variables.set('expected_status', 404);",
+                                    "pm.test('Status code sesuai', function () { pm.response.to.have.status(Number(pm.variables.get('expected_status'))); });",
+                                    "pm.test('Response time < 500ms', function () { pm.expect(pm.response.responseTime).to.be.below(500); });",
+                                    "pm.test('Content-Type application/json', function () { pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'); });",
+                                    "pm.test('Validasi JSON schema', function () { pm.response.to.have.jsonSchema({ type: 'object', required: ['success', 'message'], properties: { success: { type: 'boolean' }, message: { type: 'string' }, data: { type: 'object' } } }); });",
+                                    "pm.test('Integritas data dan password tidak bocor', function () { const body = pm.response.json(); const text = JSON.stringify(body); pm.expect(text.toLowerCase()).not.to.include('password'); const password = pm.environment.get('test_password'); if (password) pm.expect(text).not.to.include(password); });"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "GET Detail Skrining Orang Lain (BOLA / IDOR) (404)",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{secondary_access_token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/api/screenings/{{created_screening_id}}",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "screenings",
+                                "{{created_screening_id}}"
+                            ]
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "prerequest",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.variables.set('expected_status', 404);"
+                                ]
+                            }
+                        },
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.variables.set('expected_status', 404);",
+                                    "pm.test('Status code sesuai', function () { pm.response.to.have.status(Number(pm.variables.get('expected_status'))); });",
+                                    "pm.test('Response time < 500ms', function () { pm.expect(pm.response.responseTime).to.be.below(500); });",
+                                    "pm.test('Content-Type application/json', function () { pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'); });",
+                                    "pm.test('Validasi JSON schema', function () { pm.response.to.have.jsonSchema({ type: 'object', required: ['success', 'message'], properties: { success: { type: 'boolean' }, message: { type: 'string' }, data: { type: 'object' } } }); });",
+                                    "pm.test('Integritas data dan password tidak bocor', function () { const body = pm.response.json(); const text = JSON.stringify(body); pm.expect(text.toLowerCase()).not.to.include('password'); const password = pm.environment.get('test_password'); if (password) pm.expect(text).not.to.include(password); });"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "DELETE Skrining (Tidak Didukung) (404/405)",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{access_token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "DELETE",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/api/screenings/{{created_screening_id}}",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "screenings",
+                                "{{created_screening_id}}"
+                            ]
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "prerequest",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.variables.set('expected_status', 404);"
+                                ]
+                            }
+                        },
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.variables.set('expected_status', 404);",
+                                    "pm.test('Status code sesuai', function () { pm.response.to.have.status(Number(pm.variables.get('expected_status'))); });",
+                                    "pm.test('Response time < 500ms', function () { pm.expect(pm.response.responseTime).to.be.below(500); });",
+                                    "pm.test('Content-Type application/json', function () { pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'); });",
+                                    "pm.test('Validasi JSON schema', function () { pm.response.to.have.jsonSchema({ type: 'object', required: ['success', 'message'], properties: { success: { type: 'boolean' }, message: { type: 'string' }, data: { type: 'object' } } }); });",
+                                    "pm.test('Integritas data dan password tidak bocor', function () { const body = pm.response.json(); const text = JSON.stringify(body); pm.expect(text.toLowerCase()).not.to.include('password'); const password = pm.environment.get('test_password'); if (password) pm.expect(text).not.to.include(password); });"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "POST Predict Skrining - Validasi Field Wajib (400)",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{access_token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"sex\": 1\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/screenings/predict",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "screenings",
+                                "predict"
+                            ]
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "prerequest",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.variables.set('expected_status', 400);"
+                                ]
+                            }
+                        },
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.variables.set('expected_status', 400);",
+                                    "pm.test('Status code sesuai', function () { pm.response.to.have.status(Number(pm.variables.get('expected_status'))); });",
+                                    "pm.test('Response time < 500ms', function () { pm.expect(pm.response.responseTime).to.be.below(500); });",
+                                    "pm.test('Content-Type application/json', function () { pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'); });",
+                                    "pm.test('Validasi JSON schema', function () { pm.response.to.have.jsonSchema({ type: 'object', required: ['success', 'message'], properties: { success: { type: 'boolean' }, message: { type: 'string' }, data: { type: 'object' } } }); });",
+                                    "pm.test('Integritas data dan password tidak bocor', function () { const body = pm.response.json(); const text = JSON.stringify(body); pm.expect(text.toLowerCase()).not.to.include('password'); const password = pm.environment.get('test_password'); if (password) pm.expect(text).not.to.include(password); });"
+                                ]
+                            }
+                        }
+                    ]
+                }
+            ]
         }
     ]
 }
