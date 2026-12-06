@@ -63,12 +63,13 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
 
-    await tester.pumpWidget(MaterialApp(
-      home: const ScreeningStep3Page(),
-      onGenerateRoute: (settings) => MaterialPageRoute(
-        builder: (_) => const ScreeningStep3Page(),
+    await tester.pumpWidget(
+      MaterialApp(
+        home: const ScreeningStep3Page(),
+        onGenerateRoute: (settings) =>
+            MaterialPageRoute(builder: (_) => const ScreeningStep3Page()),
       ),
-    ));
+    );
 
     final kembali = tester.widget<ElevatedButton>(
       find.widgetWithText(ElevatedButton, 'Kembali'),

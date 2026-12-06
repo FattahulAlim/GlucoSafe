@@ -43,29 +43,30 @@ void main() {
     expect(find.text('Hari kesehatan fisik tidak fit'), findsOneWidget);
   });
 
-  testWidgets('tombol Cek Risiko menampilkan snackbar saat langkah belum lengkap', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(800, 1600);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
+  testWidgets(
+    'tombol Cek Risiko menampilkan snackbar saat langkah belum lengkap',
+    (tester) async {
+      tester.view.physicalSize = const Size(800, 1600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
 
-    await tester.pumpWidget(const MaterialApp(home: ScreeningStep4Page()));
+      await tester.pumpWidget(const MaterialApp(home: ScreeningStep4Page()));
 
-    await tester.tap(find.text('Baik'));
-    await tester.pump();
-    await tester.tap(find.widgetWithText(ElevatedButton, 'Cek Risiko Saya'));
-    await tester.pump();
+      await tester.tap(find.text('Baik'));
+      await tester.pump();
+      await tester.tap(find.widgetWithText(ElevatedButton, 'Cek Risiko Saya'));
+      await tester.pump();
 
-    expect(
-      find.text('Mohon lengkapi seluruh langkah skrining sebelum melanjutkan.'),
-      findsOneWidget,
-    );
-  });
+      expect(
+        find.text(
+          'Mohon lengkapi seluruh langkah skrining sebelum melanjutkan.',
+        ),
+        findsOneWidget,
+      );
+    },
+  );
 
-  testWidgets('tombol kembali ke langkah sebelumnya tersedia', (
-    tester,
-  ) async {
+  testWidgets('tombol kembali ke langkah sebelumnya tersedia', (tester) async {
     tester.view.physicalSize = const Size(800, 1600);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);

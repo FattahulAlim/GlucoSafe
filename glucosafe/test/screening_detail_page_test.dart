@@ -18,9 +18,9 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(_secureStorageChannel, (call) async {
-      if (call.method == 'read') return 'test-jwt-token-123';
-      return null;
-    });
+          if (call.method == 'read') return 'test-jwt-token-123';
+          return null;
+        });
   });
 
   tearDown(() {
@@ -29,19 +29,19 @@ void main() {
   });
 
   testWidgets('ScreeningDetailPage: loading state saat init', (tester) async {
-    final mockClient = MockClient((_) async => http.Response(
-          jsonEncode({
-            'success': false,
-            'message': 'Detail skrining tidak ditemukan.',
-          }),
-          404,
-        ));
+    final mockClient = MockClient(
+      (_) async => http.Response(
+        jsonEncode({
+          'success': false,
+          'message': 'Detail skrining tidak ditemukan.',
+        }),
+        404,
+      ),
+    );
 
     await http.runWithClient(
       () => tester.pumpWidget(
-        MaterialApp(
-          home: const ScreeningDetailPage(screeningId: 999),
-        ),
+        MaterialApp(home: const ScreeningDetailPage(screeningId: 999)),
       ),
       () => mockClient,
     );
@@ -52,19 +52,19 @@ void main() {
   testWidgets('ScreeningDetailPage: error saat detail tidak ditemukan', (
     tester,
   ) async {
-    final mockClient = MockClient((_) async => http.Response(
-          jsonEncode({
-            'success': false,
-            'message': 'Detail skrining tidak ditemukan.',
-          }),
-          404,
-        ));
+    final mockClient = MockClient(
+      (_) async => http.Response(
+        jsonEncode({
+          'success': false,
+          'message': 'Detail skrining tidak ditemukan.',
+        }),
+        404,
+      ),
+    );
 
     await http.runWithClient(
       () => tester.pumpWidget(
-        MaterialApp(
-          home: const ScreeningDetailPage(screeningId: 999),
-        ),
+        MaterialApp(home: const ScreeningDetailPage(screeningId: 999)),
       ),
       () => mockClient,
     );
@@ -113,9 +113,7 @@ void main() {
 
     await http.runWithClient(
       () => tester.pumpWidget(
-        MaterialApp(
-          home: const ScreeningDetailPage(screeningId: 1),
-        ),
+        MaterialApp(home: const ScreeningDetailPage(screeningId: 1)),
       ),
       () => mockClient,
     );
