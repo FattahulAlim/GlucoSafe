@@ -830,7 +830,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.variables.set('expected_status', 404);\npm.test('Status code sesuai', function () { pm.response.to.have.status(Number(pm.variables.get('expected_status'))); });\npm.test('Response time < 1000ms', function () { pm.expect(pm.response.responseTime).to.be.below(1000); });"
+                  "pm.variables.set('expected_status', 404);"
                 ]
               }
             },
@@ -839,7 +839,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.variables.set(\"expected_status\", 404);\n\npm.test(\"Status code sesuai\", function () { pm.response.to.have.status(Number(pm.variables.get(\"expected_status\"))); });\n"
+                  "pm.variables.set(\"expected_status\", 404);\n\npm.test(\"Status code sesuai\", function () { pm.response.to.have.status(Number(pm.variables.get(\"expected_status\"))); });\npm.test(\"Response time < 1000ms\", function () { pm.expect(pm.response.responseTime).to.be.below(1000); });\n"
                 ]
               }
             }
