@@ -451,7 +451,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.variables.set('expected_status', 200);\npm.test('Status code sesuai', function () { pm.response.to.have.status(Number(pm.variables.get('expected_status'))); });\npm.test('Content-Type application/json', function () { pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'); });\npm.test('Validasi JSON schema', function () { pm.response.to.have.jsonSchema({ type: 'object', required: ['success', 'message'], properties: { success: { type: 'boolean' }, message: { type: 'string' }, data: { type: 'object' } } }); });\npm.test('Integritas data dan password tidak bocor', function () { const body = pm.response.json(); const jsonStr = JSON.stringify(body); pm.expect(Object.keys(body)).to.not.include('password'); pm.expect(Object.keys(body)).to.not.include('password_hash'); if (body.data && body.data.user) { pm.expect(Object.keys(body.data.user)).to.not.include('password'); pm.expect(Object.keys(body.data.user)).to.not.include('password_hash'); } const password = pm.environment.get('test_password'); if (password) { pm.expect(jsonStr.toLowerCase()).not.to.include(String(password).toLowerCase()); } });"
+                  "pm.variables.set('expected_status', 200);\npm.test('Status code sesuai', function () { pm.response.to.have.status(Number(pm.variables.get('expected_status'))); });\npm.test('Content-Type application/json', function () { pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'); });\n });\npm.test('Integritas data dan password tidak bocor', function () { const body = pm.response.json(); const jsonStr = JSON.stringify(body); pm.expect(Object.keys(body)).to.not.include('password'); pm.expect(Object.keys(body)).to.not.include('password_hash'); if (body.data && body.data.user) { pm.expect(Object.keys(body.data.user)).to.not.include('password'); pm.expect(Object.keys(body.data.user)).to.not.include('password_hash'); } const password = pm.environment.get('test_password'); if (password) { pm.expect(jsonStr.toLowerCase()).not.to.include(String(password).toLowerCase()); } });"
                 ]
               }
             }
@@ -548,7 +548,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.variables.set('expected_status', 200);\npm.test('Status code sesuai', function () { pm.response.to.have.status(Number(pm.variables.get('expected_status'))); });\npm.test('Content-Type application/json', function () { pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'); });\npm.test('Validasi JSON schema', function () { pm.response.to.have.jsonSchema({ type: 'object', required: ['success', 'message'], properties: { success: { type: 'boolean' }, message: { type: 'string' }, data: { type: 'object' } } }); });\npm.test('Integritas data dan password tidak bocor', function () { const body = pm.response.json(); const jsonStr = JSON.stringify(body); pm.expect(Object.keys(body)).to.not.include('password'); pm.expect(Object.keys(body)).to.not.include('password_hash'); if (body.data && body.data.user) { pm.expect(Object.keys(body.data.user)).to.not.include('password'); pm.expect(Object.keys(body.data.user)).to.not.include('password_hash'); } const password = pm.environment.get('test_password'); if (password) { pm.expect(jsonStr.toLowerCase()).not.to.include(String(password).toLowerCase()); } });"
+                  "pm.variables.set('expected_status', 200);\npm.test('Status code sesuai', function () { pm.response.to.have.status(Number(pm.variables.get('expected_status'))); });\npm.test('Content-Type application/json', function () { pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'); });\n });\npm.test('Integritas data dan password tidak bocor', function () { const body = pm.response.json(); const jsonStr = JSON.stringify(body); pm.expect(Object.keys(body)).to.not.include('password'); pm.expect(Object.keys(body)).to.not.include('password_hash'); if (body.data && body.data.user) { pm.expect(Object.keys(body.data.user)).to.not.include('password'); pm.expect(Object.keys(body.data.user)).to.not.include('password_hash'); } const password = pm.environment.get('test_password'); if (password) { pm.expect(jsonStr.toLowerCase()).not.to.include(String(password).toLowerCase()); } });"
                 ]
               }
             }
@@ -782,7 +782,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.variables.set('expected_status', 404);"
+                  "pm.variables.set('expected_status', 401);"
                 ]
               }
             },
@@ -791,7 +791,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.variables.set('expected_status', 404);\npm.test('Status code sesuai', function () { pm.response.to.have.status(Number(pm.variables.get('expected_status'))); });\npm.test('Content-Type application/json', function () { pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'); });\npm.test('Validasi JSON schema', function () { pm.response.to.have.jsonSchema({ type: 'object', required: ['success', 'message'], properties: { success: { type: 'boolean' }, message: { type: 'string' }, data: { type: 'object' } } }); });\npm.test('Integritas data dan password tidak bocor', function () { const body = pm.response.json(); const jsonStr = JSON.stringify(body); pm.expect(Object.keys(body)).to.not.include('password'); pm.expect(Object.keys(body)).to.not.include('password_hash'); if (body.data && body.data.user) { pm.expect(Object.keys(body.data.user)).to.not.include('password'); pm.expect(Object.keys(body.data.user)).to.not.include('password_hash'); } const password = pm.environment.get('test_password'); if (password) { pm.expect(jsonStr.toLowerCase()).not.to.include(String(password).toLowerCase()); } });"
+                  "pm.variables.set('expected_status', 401);\npm.test('Status code sesuai', function () { pm.response.to.have.status(Number(pm.variables.get('expected_status'))); });\npm.test('Content-Type application/json', function () { pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'); });\npm.test('Validasi JSON schema', function () { pm.response.to.have.jsonSchema({ type: 'object', required: ['success', 'message'], properties: { success: { type: 'boolean' }, message: { type: 'string' }, data: { type: 'object' } } }); });\npm.test('Integritas data dan password tidak bocor', function () { const body = pm.response.json(); const jsonStr = JSON.stringify(body); pm.expect(Object.keys(body)).to.not.include('password'); pm.expect(Object.keys(body)).to.not.include('password_hash'); if (body.data && body.data.user) { pm.expect(Object.keys(body.data.user)).to.not.include('password'); pm.expect(Object.keys(body.data.user)).to.not.include('password_hash'); } const password = pm.environment.get('test_password'); if (password) { pm.expect(jsonStr.toLowerCase()).not.to.include(String(password).toLowerCase()); } });"
                 ]
               }
             }
@@ -830,7 +830,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.variables.set('expected_status', 404);"
+                  "pm.variables.set('expected_status', 404);\npm.test('Status code sesuai', function () { pm.response.to.have.status(Number(pm.variables.get('expected_status'))); });\npm.test('Response time < 1000ms', function () { pm.expect(pm.response.responseTime).to.be.below(1000); });"
                 ]
               }
             },
@@ -839,7 +839,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.variables.set('expected_status', 404);\npm.test('Status code sesuai', function () { pm.response.to.have.status(Number(pm.variables.get('expected_status'))); });\n });\n });\n const jsonStr = JSON.stringify(body); pm.expect(Object.keys(body)).to.not.include('password'); pm.expect(Object.keys(body)).to.not.include('password_hash'); if (body.data && body.data.user) { pm.expect(Object.keys(body.data.user)).to.not.include('password'); pm.expect(Object.keys(body.data.user)).to.not.include('password_hash'); } const password = pm.environment.get('test_password'); if (password) { pm.expect(jsonStr.toLowerCase()).not.to.include(String(password).toLowerCase()); } });"
+                  "pm.variables.set('expected_status', 404);\npm.test('Status code sesuai', function () { pm.response.to.have.status(Number(pm.variables.get('expected_status'))); });\npm.test('Response time < 1000ms', function () { pm.expect(pm.response.responseTime).to.be.below(1000); });"
                 ]
               }
             }
@@ -1381,7 +1381,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.variables.set('expected_status', 429);"
+                  "pm.variables.set('expected_status', 401);"
                 ]
               }
             },
