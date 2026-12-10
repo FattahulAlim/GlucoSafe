@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Masuk Administrator | GlucoSafe ML Console{% endblock %}
+{% block body_class %}page-login{% endblock %}
+
+{% block content %}
+<section class="login-grid" aria-labelledby="login-heading">
+  <div class="login-editorial">
+    <div class="login-brand-row">
+      <img
+        src="{{ url_for('static', filename='img/logo.png') }}"
+        alt="Logo GlucoSafe"
+        width="48"
+        height="48"
+        class="login-logo"
+        fetchpriority="high"
+      >
+      <div>
+        <p class="kicker">Portal Operasional Internal</p>
+        <p class="login-system-name">GlucoSafe Diabetes Risk ML</p>
+      </div>
+    </div>
+
+    <h1 id="login-heading">Akses Terbatas Konsol Telemetri &amp; Model Klinis</h1>
+    <p class="login-lead">
+      Pantau performa algoritma klasifikasi risiko diabetes, jalankan uji inferensi 15 fitur BRFSS 2015,
+      kelola versi artefak model, dan sinkronkan dataset CSV dengan database aplikasi mobile GlucoSafe.
+    </p>
+
+    <dl class="login-facts">
+      <div class="login-fact-item">
+        <dt>Akses Terotorisasi</dt>
+        <dd>Khusus 5 akun administrator tim pengembang GlucoSafe tanpa registrasi publik.</dd>
+      </div>
+      <div class="login-fact-item">
+        <dt>Kesiapan Model Aktif</dt>
+        <dd>
+          {% if model_status.model_ready %}
+            <code>{{ model_status.version }}</code> ({{ model_status.algorithm }})
+          {% else %}
+            Menunggu artefak model di direktori <code>model/artifacts</code>
+          {% endif %}
+        </dd>
+      </div>
+      <div class="login-fact-item">
+        <dt>Integrasi Aplikasi Mobile</dt>
+        <dd>Endpoint <code>GET /api/health</code> dan <code>POST /api/predict</code> tetap aktif untuk backend Node.js &amp; Flutter.</dd>
+      </div>
+    </dl>
+  </div>
+
+  <div class="login-card">
+    <div class="login-card-header">
+      <h2>Masuk ke Portal Admin</h2>
+      <p class="muted">Gunakan email atau username resmi tim GlucoSafe.</p>
+    </div>
+
+    <form method="post" action="{{ url_for('admin.login') }}" class="login-form" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      {% if next_url %}
+        <input type="hidden" name="next" value="{{ next_url }}">
+      {% endif %}
+
+      <div class="field">
+        <label for="identity" class="field-label">Email atau Username</label>
+        <input
+          type="text"
+          id="identity"
+          name="identity"
+          value="{{ identity }}"
+          autocomplete="username"
+          placeholder="contoh: mrayhan atau email tim"
+          required
+          autofocus
+        >
+      </div>
+
+      <div class="field">
+        <label for="password" class="field-label">Kata Sandi</label>
+        <div class="password-wrap">
+          <input
+            type="password"
+            id="password"
+            name="password"
+            autocomplete="current-password"
+            placeholder="Masukkan kata sandi"
+            required
+          >
+          <button
+            type="button"
+            class="password-toggle"
+            data-toggle-password="password"
+            aria-label="Tampilkan kata sandi"
+            aria-pressed="false"
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"></path>
+              <circle cx="12" cy="12" r="3"></circle>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block">Masuk ke Konsol Admin</button>
+    </form>
+
+    <div class="login-card-footer">
+      <p class="small muted">
+        Autentikasi sesi terlindungi CSRF &amp; hash <code>scrypt</code>. Semua percobaan masuk dicatat pada Audit Trail.
+      </p>
+    </div>
+  </div>
+</section>
+{% endblock %}

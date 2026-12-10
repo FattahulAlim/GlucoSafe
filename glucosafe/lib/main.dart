@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:app_links/app_links.dart';
+import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
@@ -56,6 +57,7 @@ class GlucoSafeApp extends StatefulWidget {
 class _GlucoSafeAppState extends State<GlucoSafeApp> {
   final _navigatorKey = GlobalKey<NavigatorState>();
   StreamSubscription<Uri>? _linkSubscription;
+  FirebaseAnalyticsObserver? _analyticsObserver;
 
   @override
   void initState() {
@@ -80,9 +82,28 @@ class _GlucoSafeAppState extends State<GlucoSafeApp> {
   Future<void> _initFirebaseAndNotifications() async {
     try {
       await Firebase.initializeApp();
+    } catch (e) {
+      debugPrint('Firebase init error: $e');
+      return;
+    }
+
+    try {
+      final analytics = FirebaseAnalytics.instance;
+      await analytics.setAnalyticsCollectionEnabled(true);
+      await analytics.logAppOpen();
+      if (mounted) {
+        setState(() {
+          _analyticsObserver = FirebaseAnalyticsObserver(analytics: analytics);
+        });
+      }
+    } catch (e) {
+      debugPrint('Firebase Analytics init error: $e');
+    }
+
+    try {
       await NotificationService().initialize(navigatorKey: _navigatorKey);
     } catch (e) {
-      debugPrint('Firebase/Notification init error: $e');
+      debugPrint('Notification init error: $e');
     }
   }
 
@@ -109,6 +130,7 @@ class _GlucoSafeAppState extends State<GlucoSafeApp> {
   Widget build(BuildContext context) {
     return MaterialApp(
       navigatorKey: _navigatorKey,
+      navigatorObservers: [?_analyticsObserver],
       title: 'GlucoSafe',
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.blueGrey),

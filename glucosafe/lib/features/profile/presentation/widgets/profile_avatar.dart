@@ -100,11 +100,8 @@ class ProfileAvatar extends StatelessWidget {
 
   Widget _buildAvatarContent(double textFontSize) {
     // Prioritas 1: Foto dari internet (server backend)
-    if (photoUrl != null && photoUrl!.isNotEmpty) {
-      final fullUrl = photoUrl!.startsWith('http')
-          ? photoUrl!
-          : '${ApiConfig.baseUrl}$photoUrl'; // Gabungkan dengan baseUrl jika relatif
-
+    final fullUrl = ApiConfig.resolvePhotoUrl(photoUrl);
+    if (fullUrl != null) {
       return ClipOval(
         child: Image.network(
           fullUrl,

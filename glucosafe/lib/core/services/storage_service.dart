@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -11,6 +12,7 @@ class StorageService {
   StorageService._internal();
 
   final _secureStorage = const FlutterSecureStorage();
+  final ValueNotifier<User?> userNotifier = ValueNotifier<User?>(null);
   static const String _tokenKey = 'auth_token';
   static const String _userKey = 'user_data';
 
@@ -32,16 +34,23 @@ class StorageService {
   Future<void> saveUser(User user) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_userKey, jsonEncode(user.toJson()));
+    userNotifier.value = user;
   }
 
   Future<User?> getUser() async {
     final prefs = await SharedPreferences.getInstance();
     final userJson = prefs.getString(_userKey);
-    if (userJson == null) return null;
-    return User.fromJson(jsonDecode(userJson) as Map<String, dynamic>);
+    if (userJson == null) {
+      userNotifier.value = null;
+      return null;
+    }
+    final user = User.fromJson(jsonDecode(userJson) as Map<String, dynamic>);
+    userNotifier.value = user;
+    return user;
   }
 
   Future<void> clearAll() async {
+    userNotifier.value = null;
     try {
       await _secureStorage.delete(key: _tokenKey);
     } catch (_) {}

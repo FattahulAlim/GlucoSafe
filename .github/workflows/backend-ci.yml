@@ -38,6 +38,29 @@ jobs:
       - name: Run unit tests
         run: npm test
 
+  backend-e2e:
+    name: Backend E2E API Flow Tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run E2E API flow tests
+        run: npm run test:e2e
+
   web-flask:
     name: Flask Web & ML Tests
     runs-on: ubuntu-latest

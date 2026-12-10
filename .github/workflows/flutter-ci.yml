@@ -32,7 +32,7 @@ jobs:
         run: flutter pub get
 
       - name: Verify formatting
-        run: dart format --output=none --set-exit-if-changed lib test
+        run: dart format --output=none --set-exit-if-changed lib test integration_test
 
       - name: Analyze project source
         run: flutter analyze
@@ -71,3 +71,30 @@ jobs:
         with:
           name: release-aab
           path: glucosafe/build/app/outputs/bundle/release/app-release.aab
+
+  integration-test:
+    name: Flutter UI E2E Integration Tests (Linux)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: glucosafe
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux desktop and xvfb dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libsecret-1-dev libjsoncpp-dev xvfb
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.5'
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Run Flutter E2E UI integration tests
+        run: xvfb-run -a flutter test integration_test -d linux

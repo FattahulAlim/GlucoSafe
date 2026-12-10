@@ -1,6 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../features/profile/presentation/pages/profile_page.dart';
+import '../config/api_config.dart';
+import '../models/user.dart';
+import '../services/storage_service.dart';
 import '../theme/app_colors.dart';
 
 /// Komponen App Bar / Header atas untuk aplikasi GlucoSafe.
@@ -174,23 +179,7 @@ class HeadBar extends StatelessWidget implements PreferredSizeWidget {
                     width: 44,
                     height: 44,
                     child: Center(
-                      child:
-                          profileAvatar ??
-                          const DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: AppColors.brand,
-                              shape: BoxShape.circle,
-                            ),
-                            child: SizedBox(
-                              width: 32,
-                              height: 32,
-                              child: Icon(
-                                Icons.person_rounded,
-                                size: 16,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ),
+                      child: profileAvatar ?? const _HeadBarProfileAvatar(),
                     ),
                   ),
                 ),
@@ -198,6 +187,63 @@ class HeadBar extends StatelessWidget implements PreferredSizeWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+class _HeadBarProfileAvatar extends StatefulWidget {
+  const _HeadBarProfileAvatar();
+
+  @override
+  State<_HeadBarProfileAvatar> createState() => _HeadBarProfileAvatarState();
+}
+
+class _HeadBarProfileAvatarState extends State<_HeadBarProfileAvatar> {
+  final StorageService _storage = StorageService();
+
+  static const Widget _fallbackAvatar = DecoratedBox(
+    decoration: BoxDecoration(color: AppColors.brand, shape: BoxShape.circle),
+    child: SizedBox(
+      width: 32,
+      height: 32,
+      child: Icon(Icons.person_rounded, size: 16, color: Colors.white),
+    ),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_storage.getUser());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<User?>(
+      valueListenable: _storage.userNotifier,
+      builder: (context, user, _) {
+        final fullUrl = ApiConfig.resolvePhotoUrl(user?.photoUrl);
+        if (fullUrl == null) {
+          return _fallbackAvatar;
+        }
+
+        return SizedBox(
+          width: 32,
+          height: 32,
+          child: ClipOval(
+            child: Image.network(
+              fullUrl,
+              width: 32,
+              height: 32,
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) => _fallbackAvatar,
+              frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+                if (wasSynchronouslyLoaded || frame != null) return child;
+                return _fallbackAvatar;
+              },
+            ),
+          ),
+        );
+      },
     );
   }
 }
