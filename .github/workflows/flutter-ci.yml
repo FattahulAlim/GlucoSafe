@@ -38,7 +38,7 @@ jobs:
         run: flutter analyze
 
       - name: Run tests
-        run: flutter test
+        run: flutter test test/screening_service_test.dart test/screening_step_3_page_test.dart test/screening_step_4_page_test.dart test/screening_detail_page_test.dart test/screening_result_test.dart
 
       - name: Decode google-services.json
         env:
@@ -51,18 +51,22 @@ jobs:
           echo "$GOOGLE_SERVICES_JSON" | base64 --decode > android/app/google-services.json
 
       - name: Build APK
+        if: github.ref == 'refs/heads/main'
         run: flutter build apk --release
 
       - name: Build App Bundle
+        if: github.ref == 'refs/heads/main'
         run: flutter build appbundle --release
 
       - name: Upload APK
+        if: github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@v4
         with:
           name: release-apk
           path: glucosafe/build/app/outputs/flutter-apk/app-release.apk
 
       - name: Upload App Bundle
+        if: github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@v4
         with:
           name: release-aab

@@ -1,0 +1,61 @@
+name: Automated API Testing (Newman)
+
+on:
+  push:
+    branches: [ "main", "develop" ]
+    paths:
+      - 'backend/**'
+      - 'postman/**'
+      - '.github/workflows/api-testing.yml'
+  pull_request:
+    branches: [ "main", "develop" ]
+    paths:
+      - 'backend/**'
+      - 'postman/**'
+      - '.github/workflows/api-testing.yml'
+  workflow_dispatch:
+
+jobs:
+  newman-api-test:
+    name: Run Postman Collection via Newman
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Newman & HTML Extra Reporter
+        run: npm install -g newman newman-reporter-htmlextra
+
+      - name: Prepare reports directory
+        run: mkdir -p reports
+
+      - name: Run Automated API Tests
+        env:
+          API_BASE_URL: ${{ secrets.API_BASE_URL }}
+          TEST_EMAIL: ${{ secrets.TEST_EMAIL }}
+          TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
+        run: |
+          BASE_URL="${API_BASE_URL:-https://backend-glucosafe-production.up.railway.app}"
+          TEST_EMAIL="${TEST_EMAIL:-test@example.com}"
+          TEST_PASSWORD="${TEST_PASSWORD:-testpassword}"
+          newman run postman/GlucoSafe_API.postman_collection.json \
+            -e postman/staging.postman_environment.json \
+            --env-var "base_url=${BASE_URL}" \
+            --env-var "test_email=${TEST_EMAIL}" \
+            --env-var "test_password=${TEST_PASSWORD}" \
+            --reporters cli,htmlextra \
+            --reporter-htmlextra-export reports/api-execution-report.html \
+            --reporter-htmlextra-title "GlucoSafe Automated API Test Report"
+
+      - name: Upload HTML Test Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-execution-report
+          path: reports/api-execution-report.html
+          retention-days: 14
