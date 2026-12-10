@@ -226,6 +226,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                     ),
                     const SizedBox(height: 10),
                     TextField(
+                      key: const Key('change_password_current_field'),
                       controller: _currentPasswordController,
                       obscureText: _obscureCurrentPassword,
                       style: const TextStyle(
@@ -311,6 +312,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                     ),
                     const SizedBox(height: 10),
                     TextField(
+                      key: const Key('change_password_new_field'),
                       controller: _newPasswordController,
                       obscureText: _obscureNewPassword,
                       style: const TextStyle(
@@ -395,6 +397,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                     ),
                     const SizedBox(height: 10),
                     TextField(
+                      key: const Key('change_password_confirm_field'),
                       controller: _confirmNewPasswordController,
                       obscureText: _obscureConfirmNewPassword,
                       style: const TextStyle(
@@ -457,6 +460,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                 width: double.infinity,
                 height: 50,
                 child: ElevatedButton(
+                  key: const Key('change_password_save_button'),
                   onPressed: _isSaving ? null : _saveChanges,
                   style: ElevatedButton.styleFrom(
                     elevation: 0,

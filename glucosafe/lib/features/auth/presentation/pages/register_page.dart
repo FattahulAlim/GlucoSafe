@@ -240,6 +240,7 @@ class _RegisterPageState extends State<RegisterPage> {
                   _label('Nama Lengkap'),
                   const SizedBox(height: 4),
                   TextField(
+                    key: const Key('register_name_field'),
                     controller: _nameController,
                     textCapitalization: TextCapitalization.words,
                     textInputAction: TextInputAction.next,
@@ -255,6 +256,7 @@ class _RegisterPageState extends State<RegisterPage> {
                   _label('Email'),
                   const SizedBox(height: 4),
                   TextField(
+                    key: const Key('register_email_field'),
                     controller: _emailController,
                     keyboardType: TextInputType.emailAddress,
                     textInputAction: TextInputAction.next,
@@ -282,6 +284,7 @@ class _RegisterPageState extends State<RegisterPage> {
                   _label('Kata Sandi'),
                   const SizedBox(height: 4),
                   TextField(
+                    key: const Key('register_password_field'),
                     controller: _passwordController,
                     obscureText: _obscurePassword,
                     textInputAction: TextInputAction.next,
@@ -303,6 +306,7 @@ class _RegisterPageState extends State<RegisterPage> {
                   _label('Ulangi Kata Sandi'),
                   const SizedBox(height: 4),
                   TextField(
+                    key: const Key('register_confirm_password_field'),
                     controller: _confirmPasswordController,
                     obscureText: _obscureConfirmPassword,
                     textInputAction: TextInputAction.done,
@@ -325,6 +329,7 @@ class _RegisterPageState extends State<RegisterPage> {
                   // Tombol Daftar
                   SizedBox(
                     child: ElevatedButton(
+                      key: const Key('register_submit_button'),
                       onPressed: _isLoading ? null : _submit,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.brand2,
