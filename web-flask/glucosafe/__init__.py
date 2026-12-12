@@ -11,6 +11,7 @@ import os
 from pathlib import Path
 
 from flask import Flask, jsonify, render_template, request
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from .auth import admin_initials, get_csrf_token, get_current_admin
 from .model_service import ModelService
@@ -23,6 +24,8 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 def create_app(test_config=None):
     app = Flask(__name__, instance_relative_config=False)
+    # Hormati header X-Forwarded-* dari reverse proxy (Nginx / Hugging Face Spaces)
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
     model_dir = os.environ.get("MODEL_DIR", "model/artifacts")
     model_path = Path(model_dir)
