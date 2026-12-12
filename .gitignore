@@ -18,6 +18,7 @@ web-flask/instance/
 web-flask/.pytest_cache/
 web-flask/**/__pycache__/
 web-flask/model/artifacts_backup_*/
+!web-flask/model/artifacts_backup_svm/
 
 # Firebase credentials
 **/google-services.json
@@ -28,3 +29,5 @@ web-flask/model/artifacts_backup_*/
 **/*.jks
 **/*.keystore
 
+# Automated API Test Reports
+reports/

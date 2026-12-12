@@ -33,7 +33,7 @@ class NotificationService {
       'Notifikasi pengingat skrining risiko diabetes mingguan';
   static const String _smallIcon = '@drawable/ic_stat_glucosafe';
 
-  final FirebaseMessaging _fcm = FirebaseMessaging.instance;
+  FirebaseMessaging get _fcm => FirebaseMessaging.instance;
   final FlutterLocalNotificationsPlugin _localNotifications =
       FlutterLocalNotificationsPlugin();
 

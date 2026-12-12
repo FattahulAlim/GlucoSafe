@@ -1,4 +1,5 @@
 
+
 const { z } = require('zod');
 
 const binaryField = z.number().int().min(0).max(1);

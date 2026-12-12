@@ -1,6 +1,8 @@
 class ApiConfig {
-  static const String baseUrl =
-      'https://backend-glucosafe-production.up.railway.app';
+  static const String baseUrl = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: 'https://backend-glucosafe-production.up.railway.app',
+  );
 
   static const String authPath = '/api/auth';
   static const String forgotPasswordPath = '$authPath/forgot-password';

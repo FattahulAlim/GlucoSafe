@@ -1,0 +1,23 @@
+.git
+.github
+.pytest_cache
+glucosafe
+ml-model
+postman
+docs
+
+# Dependencies & caches
+**/node_modules
+**/__pycache__
+**/*.pyc
+**/.venv
+**/venv
+**/.pytest_cache
+
+# Local secrets & runtime artifacts
+**/.env
+backend/firebase-service-account.json
+backend/uploads/avatars/*
+!backend/uploads/avatars/.gitkeep
+web-flask/instance/*.db
+web-flask/instance/*.sqlite

@@ -194,6 +194,7 @@ class _LoginPageState extends State<LoginPage> {
                   _label('Email'),
                   const SizedBox(height: 4),
                   TextField(
+                    key: const Key('login_email_field'),
                     controller: _emailController,
                     keyboardType: TextInputType.emailAddress,
                     style: const TextStyle(fontSize: 14, color: AppColors.ink),
@@ -245,6 +246,7 @@ class _LoginPageState extends State<LoginPage> {
                   ),
                   const SizedBox(height: 4),
                   TextField(
+                    key: const Key('login_password_field'),
                     controller: _passwordController,
                     obscureText: _obscureText,
                     style: const TextStyle(fontSize: 14, color: AppColors.ink),
@@ -268,6 +270,7 @@ class _LoginPageState extends State<LoginPage> {
 
                   // Tombol Masuk
                   ElevatedButton(
+                    key: const Key('login_submit_button'),
                     onPressed: _isLoading ? null : _login,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.brand2,

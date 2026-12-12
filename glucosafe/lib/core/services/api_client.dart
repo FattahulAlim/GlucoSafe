@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../config/api_config.dart';
@@ -11,6 +12,10 @@ class ApiClient {
   static final ApiClient _instance = ApiClient._internal();
   factory ApiClient() => _instance;
   ApiClient._internal();
+
+  /// Override HTTP client untuk integration test (termasuk request dari initState).
+  @visibleForTesting
+  static http.Client? clientOverride;
 
   Future<ApiResponse<T>> post<T>(
     String path,
@@ -24,9 +29,15 @@ class ApiClient {
           ? ApiConfig.headersWithAuth(token)
           : ApiConfig.headers;
 
-      final response = await http
-          .post(url, headers: headers, body: jsonEncode(body))
-          .timeout(ApiConfig.timeout);
+      final response =
+          await (clientOverride != null
+                  ? clientOverride!.post(
+                      url,
+                      headers: headers,
+                      body: jsonEncode(body),
+                    )
+                  : http.post(url, headers: headers, body: jsonEncode(body)))
+              .timeout(ApiConfig.timeout);
 
       return _parseResponse<T>(response, fromJson);
     } catch (e) {
@@ -54,9 +65,11 @@ class ApiClient {
           ? ApiConfig.headersWithAuth(token)
           : ApiConfig.headers;
 
-      final response = await http
-          .get(url, headers: headers)
-          .timeout(ApiConfig.timeout);
+      final response =
+          await (clientOverride != null
+                  ? clientOverride!.get(url, headers: headers)
+                  : http.get(url, headers: headers))
+              .timeout(ApiConfig.timeout);
 
       return _parseResponse<T>(response, fromJson, okStatuses: const [200]);
     } catch (e) {
@@ -76,9 +89,15 @@ class ApiClient {
           ? ApiConfig.headersWithAuth(token)
           : ApiConfig.headers;
 
-      final response = await http
-          .patch(url, headers: headers, body: jsonEncode(body))
-          .timeout(ApiConfig.timeout);
+      final response =
+          await (clientOverride != null
+                  ? clientOverride!.patch(
+                      url,
+                      headers: headers,
+                      body: jsonEncode(body),
+                    )
+                  : http.patch(url, headers: headers, body: jsonEncode(body)))
+              .timeout(ApiConfig.timeout);
 
       return _parseResponse<T>(response, fromJson);
     } catch (e) {
@@ -98,9 +117,15 @@ class ApiClient {
           ? ApiConfig.headersWithAuth(token)
           : ApiConfig.headers;
 
-      final response = await http
-          .put(url, headers: headers, body: jsonEncode(body))
-          .timeout(ApiConfig.timeout);
+      final response =
+          await (clientOverride != null
+                  ? clientOverride!.put(
+                      url,
+                      headers: headers,
+                      body: jsonEncode(body),
+                    )
+                  : http.put(url, headers: headers, body: jsonEncode(body)))
+              .timeout(ApiConfig.timeout);
 
       return _parseResponse<T>(response, fromJson);
     } catch (e) {
@@ -119,9 +144,11 @@ class ApiClient {
           ? ApiConfig.headersWithAuth(token)
           : ApiConfig.headers;
 
-      final response = await http
-          .delete(url, headers: headers)
-          .timeout(ApiConfig.timeout);
+      final response =
+          await (clientOverride != null
+                  ? clientOverride!.delete(url, headers: headers)
+                  : http.delete(url, headers: headers))
+              .timeout(ApiConfig.timeout);
 
       return _parseResponse<T>(response, fromJson, okStatuses: const [200]);
     } catch (e) {

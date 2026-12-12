@@ -354,6 +354,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
                             ),
                             padding: const EdgeInsets.symmetric(horizontal: 16),
                             child: TextField(
+                              key: const Key('edit_profile_name_field'),
                               controller: _nameController,
                               style: const TextStyle(
                                 fontSize: 15,
@@ -406,6 +407,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
                             ),
                             padding: const EdgeInsets.symmetric(horizontal: 16),
                             child: TextField(
+                              key: const Key('edit_profile_email_field'),
                               controller: _emailController,
                               keyboardType: TextInputType.emailAddress,
                               style: const TextStyle(
@@ -460,6 +462,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
                       width: double.infinity,
                       height: 50,
                       child: ElevatedButton(
+                        key: const Key('edit_profile_save_button'),
                         onPressed: _isSaving ? null : _saveChanges,
                         style: ElevatedButton.styleFrom(
                           elevation: 0,
