@@ -97,4 +97,10 @@ jobs:
         run: flutter pub get
 
       - name: Run Flutter E2E UI integration tests
-        run: xvfb-run -a flutter test integration_test -d linux
+        run: |
+          status=0
+          for test_file in integration_test/*_test.dart; do
+            echo "=== Running $test_file ==="
+            xvfb-run -a flutter test "$test_file" -d linux || status=1
+          done
+          exit $status
