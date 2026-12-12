@@ -1,0 +1,59 @@
+worker_processes auto;
+pid /tmp/nginx.pid;
+error_log /dev/stderr warn;
+
+events {
+    worker_connections 1024;
+}
+
+http {
+    include /etc/nginx/mime.types;
+    default_type application/octet-stream;
+
+    access_log /dev/stdout;
+
+    # Non-root writable temp directories (required for Hugging Face Spaces UID 1000)
+    client_body_temp_path /tmp/nginx_client_body;
+    proxy_temp_path /tmp/nginx_proxy;
+    fastcgi_temp_path /tmp/nginx_fastcgi;
+    uwsgi_temp_path /tmp/nginx_uwsgi;
+    scgi_temp_path /tmp/nginx_scgi;
+
+    sendfile on;
+    keepalive_timeout 65;
+    client_max_body_size 128m;
+
+    map $http_x_forwarded_proto $forwarded_proto {
+        default $http_x_forwarded_proto;
+        ""      $scheme;
+    }
+
+    server {
+        listen 0.0.0.0:${PORT};
+        server_name _;
+
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $forwarded_proto;
+
+        # Dedicated health check for Flask ML service
+        location = /api/ml-health {
+            proxy_pass http://127.0.0.1:5000/api/health;
+            proxy_read_timeout 30s;
+        }
+
+        # Express Backend REST API & uploaded avatars
+        location ~ ^/(api/(auth|users|screenings|health)|uploads)(/|$) {
+            proxy_pass http://127.0.0.1:3000;
+            proxy_read_timeout 60s;
+        }
+
+        # Flask Admin Portal, static assets, batch CSV routes, and /api/predict
+        location / {
+            proxy_pass http://127.0.0.1:5000;
+            proxy_read_timeout 120s;
+        }
+    }
+}
