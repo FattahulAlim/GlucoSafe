@@ -40,7 +40,7 @@ jobs:
           TEST_EMAIL: ${{ secrets.TEST_EMAIL }}
           TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
         run: |
-          BASE_URL="${API_BASE_URL:-https://backend-glucosafe-production.up.railway.app}"
+          BASE_URL="${API_BASE_URL:-https://backend-production-c898694d.up.railway.app}"
           TEST_EMAIL="${TEST_EMAIL:-test@example.com}"
           TEST_PASSWORD="${TEST_PASSWORD:-testpassword}"
           newman run postman/GlucoSafe_API.postman_collection.json \
