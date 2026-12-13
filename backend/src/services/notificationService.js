@@ -3,7 +3,8 @@ const db = require('../config/database');
 
 /**
  * Mengirim notifikasi pengingat ke pengguna yang memiliki FCM token
- * tepat pada hari ke-7 sejak skrining terakhir (atau sejak mendaftar jika belum pernah skrining).
+ * setiap kelipatan 7 hari (hari ke-7, 14, 21, dst.) sejak skrining terakhir
+ * (atau sejak mendaftar jika belum pernah skrining).
  */
 async function sendWeeklyReminders() {
   if (!firebaseInitialized) {
@@ -19,7 +20,8 @@ async function sendWeeklyReminders() {
       WHERE u.fcm_token IS NOT NULL
         AND u.fcm_token != ''
       GROUP BY u.id, u.name, u.fcm_token, u.created_at
-      HAVING DATEDIFF(CURDATE(), DATE(COALESCE(MAX(sr.created_at), u.created_at))) = 7
+      HAVING DATEDIFF(CURDATE(), DATE(COALESCE(MAX(sr.created_at), u.created_at))) >= 7
+         AND MOD(DATEDIFF(CURDATE(), DATE(COALESCE(MAX(sr.created_at), u.created_at))), 7) = 0
     `);
 
     if (users.length === 0) {
