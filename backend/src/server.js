@@ -10,15 +10,15 @@ const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
   console.log(`GlucoSafe API running at http://localhost:${PORT}`);
 
-  // Jadwalkan pengingat skrining setiap hari Senin pukul 08:00 WIB
+  // Jadwalkan pengecekan pengingat skrining setiap hari pukul 08:00 WIB
   cron.schedule(
-    '0 8 * * 1',
+    '0 8 * * *',
     () => {
-      console.log('[Cron] Mengirim pengingat skrining mingguan...');
+      console.log('[Cron] Memeriksa pengingat skrining hari ke-7...');
       sendWeeklyReminders();
     },
     { timezone: 'Asia/Jakarta' }
   );
 
-  console.log('[Cron] Pengingat mingguan dijadwalkan setiap Senin pukul 08:00 WIB');
+  console.log('[Cron] Pengingat hari ke-7 dijadwalkan setiap hari pukul 08:00 WIB');
 });

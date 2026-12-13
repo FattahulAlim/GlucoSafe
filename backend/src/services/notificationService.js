@@ -2,8 +2,8 @@ const { getMessaging, firebaseInitialized } = require('../config/firebase');
 const db = require('../config/database');
 
 /**
- * Mengirim notifikasi pengingat skrining mingguan ke pengguna yang memiliki FCM token
- * dan belum melakukan skrining dalam 7 hari terakhir.
+ * Mengirim notifikasi pengingat ke pengguna yang memiliki FCM token
+ * tepat pada hari ke-7 sejak skrining terakhir (atau sejak mendaftar jika belum pernah skrining).
  */
 async function sendWeeklyReminders() {
   if (!firebaseInitialized) {
@@ -15,17 +15,15 @@ async function sendWeeklyReminders() {
     const [users] = await db.execute(`
       SELECT u.id, u.name, u.fcm_token
       FROM users u
+      LEFT JOIN screening_results sr ON sr.user_id = u.id
       WHERE u.fcm_token IS NOT NULL
         AND u.fcm_token != ''
-        AND u.id NOT IN (
-          SELECT DISTINCT sr.user_id
-          FROM screening_results sr
-          WHERE sr.created_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)
-        )
+      GROUP BY u.id, u.name, u.fcm_token, u.created_at
+      HAVING DATEDIFF(CURDATE(), DATE(COALESCE(MAX(sr.created_at), u.created_at))) = 7
     `);
 
     if (users.length === 0) {
-      console.log('[Notifikasi] Tidak ada user yang perlu diingatkan minggu ini.');
+      console.log('[Notifikasi] Tidak ada user yang tepat berada di hari ke-7 hari ini.');
       return { sent: 0, failed: 0 };
     }
 
